@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Endpointer, encodeWav, resample, rms, toBase64 } from './pcm';
+import { Endpointer, encodeWav, louder, resample, rms, toBase64 } from './pcm';
 
 test('pcm: loudness is 0 for silence and higher for a louder signal', () => {
   assert.equal(rms(new Int16Array(160)), 0);
@@ -28,6 +28,42 @@ test('endpointer: stops at 6 seconds whatever happens (FR-06)', () => {
   let t = 0;
   while (!stopped) { stopped = e.push(0.1, 100); t += 100; }
   assert.equal(t, 6000);
+});
+
+test('endpointer: quiet speech well above the room counts as voice, as on the iPad', () => {
+  const e = new Endpointer();
+  for (let t = 0; t < 300; t += 100) e.push(0.001, 100);
+  for (let t = 0; t < 800; t += 100) e.push(0.01, 100);
+  assert.equal(e.voicedMs, 800);
+  assert.equal(e.chunks, 11);
+  assert.equal(e.peak, 0.01);
+  assert.equal(e.noise, 0.001);
+});
+
+test('endpointer: a steady noisy room is not voice, and the fixed level still is', () => {
+  const e = new Endpointer();
+  for (let t = 0; t < 1000; t += 100) e.push(0.008, 100);
+  assert.equal(e.voicedMs, 0);
+  e.push(0.03, 100);
+  assert.equal(e.voicedMs, 100);
+});
+
+test('endpointer: near-silence never counts as voice, however quiet the room', () => {
+  const e = new Endpointer();
+  e.push(0.0001, 100);
+  e.push(0.002, 100);
+  assert.equal(e.voicedMs, 0);
+});
+
+test('louder: turns a quiet recording up, at most 8 times, and leaves a loud one alone', () => {
+  const quiet = louder([new Int16Array([100, -200]), new Int16Array([50])]);
+  assert.deepEqual([...quiet[0], ...quiet[1]], [800, -1600, 400]);
+  const mid = louder([new Int16Array([4000, -2000])]);
+  assert.equal(Math.max(...mid[0].map(Math.abs)), 16384);
+  const loud = [new Int16Array([20000, -30000])];
+  assert.equal(louder(loud), loud);
+  const silent = [new Int16Array(4)];
+  assert.equal(louder(silent), silent);
 });
 
 test('wav: header describes 16 kHz mono 16-bit PCM', () => {

@@ -209,7 +209,11 @@ export function SceneScreen({ unit, sceneId, beats: given, title, child, recogni
     listening.current = null;
     setMic('idle');
     setLevel(0);
-    if (__DEV__) setDevHeard(`heard: "${heard.transcript}" · ${(heard.voicedMs / 1000).toFixed(1)} s of voice${heard.offline ? ' · OFFLINE (speech service not reached)' : ''}`);
+    if (__DEV__) {
+      const lv = heard.levels;
+      const mic = lv ? ` · mic: ${lv.chunks} chunks, peak ${lv.peak.toFixed(3)}, room ${lv.noise.toFixed(3)}` : '';
+      setDevHeard(`heard: "${heard.transcript}" · ${(heard.voicedMs / 1000).toFixed(1)} s of voice${heard.offline ? ' · OFFLINE (speech service not reached)' : ''}${mic}`);
+    }
     await onHeard(heard);
   };
 

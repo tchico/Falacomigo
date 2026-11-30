@@ -22,6 +22,8 @@ export interface RecognitionResult {
   audio?: Uint8Array;
   /** How long the answer took to come back after the child stopped talking, in ms, when it was sent (NFR-01). */
   waitMs?: number;
+  /** What the microphone delivered, for the developer line under the scene: chunks, loudest and background levels. */
+  levels?: { chunks: number; peak: number; noise: number };
 }
 
 export interface Listening {

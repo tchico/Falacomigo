@@ -3,7 +3,7 @@
 // If the proxy can't be reached in time, it reports how long the child spoke so the game can fall back (NFR-02).
 // The audio only lives in memory for this one request (NFR-05).
 
-import { DEFAULT_ENDPOINTER, Endpointer, encodeWav, resample, rms, SAMPLE_RATE, toBase64 } from './pcm';
+import { DEFAULT_ENDPOINTER, Endpointer, encodeWav, louder, resample, rms, SAMPLE_RATE, toBase64 } from './pcm';
 import type { Listening, RecognitionRequest, RecognitionResult, SpeechRecognizer } from './types';
 
 /** Where the microphone's audio comes from. The app uses expo-audio (mic.ts); tests use a fake. */
@@ -55,16 +55,17 @@ export class CloudRecognizer implements SpeechRecognizer {
       await ended;
       await mic.stop();
       const voicedMs = endpointer.voicedMs;
-      if (voicedMs < MIN_VOICE_TO_SEND_MS) return { transcript: '', voicedMs };
-      const wav = encodeWav(chunks);
+      const levels = { chunks: endpointer.chunks, peak: endpointer.peak, noise: endpointer.chunks ? endpointer.noise : 0 };
+      if (voicedMs < MIN_VOICE_TO_SEND_MS) return { transcript: '', voicedMs, levels };
+      const wav = encodeWav(louder(chunks));
       // Listen back (FR-29) is the only time the audio is handed on, and only to be played once.
       const audio = request.keepAudio ? { audio: wav } : {};
       try {
         const transcript = await this.send(wav, request);
-        return { transcript, voicedMs, waitMs: this.now() - stoppedAt, ...audio };
+        return { transcript, voicedMs, waitMs: this.now() - stoppedAt, levels, ...audio };
       } catch (e) {
         console.warn('Speech service not reached, using the offline fallback', e);
-        return { transcript: '', voicedMs, offline: true, waitMs: this.now() - stoppedAt, ...audio };
+        return { transcript: '', voicedMs, offline: true, waitMs: this.now() - stoppedAt, levels, ...audio };
       }
     })();
 

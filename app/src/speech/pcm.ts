@@ -17,14 +17,21 @@ export function rms(samples: Int16Array): number {
 }
 
 export interface EndpointerOptions {
-  /** Loudness above which a chunk counts as voice. Kids' voices on a tablet mic sit well above this. */
+  /** Loudness that always counts as voice. Browsers and Android turn the mic up, so voices sit well above this. */
   voiceLevel: number;
+  /**
+   * Quieter chunks still count as voice when they're this many times louder than the room's background noise.
+   * The iPad's microphone stream has no automatic gain, so a child's voice can sit well below voiceLevel there.
+   */
+  aboveNoise: number;
+  /** Nothing quieter than this counts as voice, however quiet the room. */
+  minVoiceLevel: number;
   /** Stop after this much quiet, once the child has said something. */
   silenceMs: number;
   maxMs: number;
 }
 
-export const DEFAULT_ENDPOINTER: EndpointerOptions = { voiceLevel: 0.02, silenceMs: 1_200, maxMs: MAX_LISTEN_MS };
+export const DEFAULT_ENDPOINTER: EndpointerOptions = { voiceLevel: 0.02, aboveNoise: 4, minVoiceLevel: 0.003, silenceMs: 1_200, maxMs: MAX_LISTEN_MS };
 
 /**
  * Decides when to stop listening: after the maximum time, or after a pause once some voice has been heard.
@@ -33,6 +40,10 @@ export const DEFAULT_ENDPOINTER: EndpointerOptions = { voiceLevel: 0.02, silence
 export class Endpointer {
   elapsedMs = 0;
   voicedMs = 0;
+  /** For the developer line under the scene: how many chunks came in, the loudest, and the background noise. */
+  chunks = 0;
+  peak = 0;
+  noise = Infinity;
   private quietMs = 0;
 
   constructor(private readonly opts: EndpointerOptions = DEFAULT_ENDPOINTER) {}
@@ -40,7 +51,12 @@ export class Endpointer {
   /** Feeds one chunk. Returns true when it's time to stop. */
   push(level: number, chunkMs: number): boolean {
     this.elapsedMs += chunkMs;
-    if (level >= this.opts.voiceLevel) {
+    this.chunks++;
+    this.peak = Math.max(this.peak, level);
+    // The quietest chunk so far is the room. Children take a moment to start, so there's nearly always one.
+    this.noise = Math.min(this.noise, level);
+    const voice = level >= this.opts.voiceLevel || (level >= this.opts.minVoiceLevel && level >= this.noise * this.opts.aboveNoise);
+    if (voice) {
       this.voicedMs += chunkMs;
       this.quietMs = 0;
     } else {
@@ -49,6 +65,23 @@ export class Endpointer {
     if (this.elapsedMs >= this.opts.maxMs) return true;
     return this.voicedMs > 0 && this.quietMs >= this.opts.silenceMs;
   }
+}
+
+/** The loudest a quiet recording is turned up to, and the most it's turned up by. */
+const TARGET_PEAK = 0.5 * 32767;
+const MAX_GAIN = 8;
+
+/**
+ * Turns a quiet recording up before it's sent or played back, so the iPad's unboosted microphone
+ * sounds like the others to the speech service and in "listen back" (FR-29). Loud recordings are left alone.
+ */
+export function louder(chunks: Int16Array[]): Int16Array[] {
+  let peak = 0;
+  for (const c of chunks) for (let i = 0; i < c.length; i++) peak = Math.max(peak, Math.abs(c[i]));
+  if (!peak) return chunks;
+  const gain = Math.min(MAX_GAIN, TARGET_PEAK / peak);
+  if (gain <= 1) return chunks;
+  return chunks.map((c) => c.map((s) => Math.max(-32768, Math.min(32767, Math.round(s * gain)))));
 }
 
 /** Packs 16-bit mono chunks into a WAV file. */
