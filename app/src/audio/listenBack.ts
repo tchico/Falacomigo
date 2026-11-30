@@ -8,7 +8,7 @@ export async function playChildAudio(wav: Uint8Array): Promise<void> {
   const f = new File(Paths.cache, 'listen-back.wav');
   try {
     if (f.exists) f.delete();
-    f.write(wav);
+    await f.write(wav);
     await play({ kind: 'recording', uri: f.uri });
   } finally {
     if (f.exists) f.delete();

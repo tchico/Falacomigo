@@ -35,7 +35,8 @@
           "microphonePermission": "Fala Comigo listens while you hold the microphone button, so Gui can hear your Portuguese.",
           "enableBackgroundPlayback": false
         }
-      ]
+      ],
+      "expo-status-bar"
     ],
     "extra": {
       "eas": {

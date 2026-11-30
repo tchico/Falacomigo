@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { Tap } from '../ui/Tap';
 import { Lean } from '../ui/Thinking';
 import { storyGame } from '../content';
@@ -59,7 +59,7 @@ export function StoryScreen({ store, pair, recognizer, onExit }: Props) {
   const [busy, setBusy] = useState(false);
   const [earned, setEarned] = useState<Record<string, number>>({});
   const [devText, setDevText] = useState('');
-  const scroll = useRef<ScrollView>(null);
+  const scroll = useRef<ScrollViewInstance>(null);
   const isStub = recognizer instanceof StubRecognizer;
 
   const teller = pair[tellerFor(step, storyNo)];
