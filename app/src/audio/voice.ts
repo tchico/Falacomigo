@@ -2,12 +2,13 @@
 // otherwise a pt-PT text-to-speech voice. Only one thing plays at a time.
 
 import * as Speech from 'expo-speech';
-import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
+import { createAudioPlayer } from 'expo-audio';
 import { bundledClips } from '../content/audioClips';
 import { pickSource, type ClipSource } from './clips';
 import { recordingUri } from './recordings';
 import { forSpeech } from './spoken';
 import { duckMusic } from './music';
+import { setPlayAndRecord } from './session';
 
 let ptVoice: string | undefined;
 let ready: Promise<void> | null = null;
@@ -23,7 +24,7 @@ export function setVoiceVolume(v: number): void {
 /** Sets the audio session up for playing and recording, and finds a European Portuguese voice. */
 export function initVoice(): Promise<void> {
   ready ??= (async () => {
-    await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: true, interruptionMode: 'duckOthers' }).catch(() => {});
+    await setPlayAndRecord();
     try {
       const voices = await Speech.getAvailableVoicesAsync();
       const pt = voices.filter((v) => /^pt[-_]PT$/i.test(v.language));
