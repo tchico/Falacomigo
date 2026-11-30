@@ -1,4 +1,4 @@
-import { useWindowDimensions, Animated, StyleSheet, View } from 'react-native';
+import { useWindowDimensions, Animated, StyleSheet, Text, View } from 'react-native';
 import { colors } from './theme';
 import { useLoop, useReducedMotion } from './motion';
 import { placeFor, type Place } from './placeFor';
@@ -66,6 +66,16 @@ export function Scenery({ setting }: { setting?: string }) {
           {/* Rolling hills on the horizon. */}
           <View style={[styles.hill, { left: -width * 0.1, top: horizon - 70, width: width * 0.45, height: 160, borderRadius: 140, backgroundColor: pal.groundEdge }]} />
           <View style={[styles.hill, { left: width * 0.62, top: horizon - 90, width: width * 0.5, height: 180, borderRadius: 160, backgroundColor: pal.groundEdge }]} />
+          {place.props.has('house') && (
+            // The family's house at the edge of the garden, with faces at the window (Scene 1.1's "Quem são aqueles na janela?").
+            <View style={[styles.gardenHouse, { left: width * 0.85, top: horizon - height * 0.3, width: width * 0.13, height: height * 0.3 }]}>
+              <View style={[styles.gardenRoof, { top: -54, borderLeftWidth: width * 0.075, borderRightWidth: width * 0.075, left: -width * 0.01 }]} />
+              <View style={styles.gardenWindow}>
+                <Text style={styles.windowFaces}>👩👨</Text>
+                <View style={styles.windowBarV} />
+              </View>
+            </View>
+          )}
           {/* A garden fence. */}
           <View style={[styles.fenceRail, { top: horizon - 34, width }]} />
           {Array.from({ length: Math.ceil(width / 46) }, (_, i) => (
@@ -503,6 +513,10 @@ const styles = StyleSheet.create({
   fenceRail: { position: 'absolute', left: 0, height: 8, backgroundColor: '#E8D3B0', borderTopWidth: 2, borderBottomWidth: 2, borderColor: colors.ink },
   fencePost: { position: 'absolute', width: 14, height: 52, backgroundColor: '#F1E1C4', borderWidth: 2, borderColor: colors.ink, borderTopLeftRadius: 7, borderTopRightRadius: 7 },
   ground: { position: 'absolute', left: 0, right: 0, bottom: 0, borderTopWidth: 3 },
+  gardenHouse: { position: 'absolute', backgroundColor: '#F4E3C3', borderWidth: 3, borderColor: colors.ink, alignItems: 'center', paddingTop: 24 },
+  gardenRoof: { position: 'absolute', width: 0, height: 0, borderBottomWidth: 54, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: colors.terracotta },
+  gardenWindow: { width: '74%', height: 72, backgroundColor: '#FFF3C4', borderWidth: 4, borderColor: colors.white, borderRadius: 6, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  windowFaces: { fontSize: 28, letterSpacing: 6 },
   window: { position: 'absolute', borderWidth: 6, borderColor: colors.white, borderRadius: 8, overflow: 'hidden' },
   windowGrass: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '35%' },
   windowBarV: { position: 'absolute', top: 0, bottom: 0, left: '50%', width: 6, marginLeft: -3, backgroundColor: colors.white },

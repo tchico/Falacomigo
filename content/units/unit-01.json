@@ -150,9 +150,9 @@
       "id": "S1.1",
       "title": "Quem és tu?",
       "titleEn": "Who are you?",
-      "setting": "garden-trampoline",
+      "setting": "garden-trampoline-house",
       "beats": [
-        { "id": "b1", "say": { "speaker": "gui", "text": "Ai, ai, ai… onde estou?", "en": "Ouch… where am I?" }, "expect": "P01", "recast": "Olá, olá!" },
+        { "id": "b1", "say": { "speaker": "gui", "text": "Oh, não! Onde estou?", "en": "Oh no! Where am I?" }, "expect": "P01", "recast": "Olá, olá!" },
         { "id": "b2", "say": { "speaker": "gui", "text": "Olá! Como te chamas?", "en": "Hello! What's your name?" }, "expect": "P03", "recast": "Chamas-te {name}? Que nome bonito!" },
         { "id": "b3", "say": { "speaker": "gui", "text": "Que nome bonito! Quantos anos tens?", "en": "What a lovely name! How old are you?" }, "expect": "P05", "recast": "Tens {age} anos? Já és grande!" },
         { "id": "b4a", "ages": [8], "say": { "speaker": "gui", "text": "Eu tenho… hmm… cem anos! E tu, perguntas-me alguma coisa?", "en": "I'm… hmm… a hundred! Aren't you going to ask me something?" }, "expect": "P04", "recast": "Como me chamo? Chamo-me Gui!" },

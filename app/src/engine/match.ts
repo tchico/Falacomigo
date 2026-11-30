@@ -43,6 +43,7 @@ const NUMBERS = new Set(
   'zero dois duas tres quatro cinco seis sete oito nove dez onze doze treze catorze quatorze quinze dezasseis dezassete dezoito dezanove vinte trinta quarenta cinquenta sessenta setenta oitenta noventa cem cento duzentos trezentos mil'.split(' '),
 );
 const isNumber = (word: string) => NUMBERS.has(word) || /^\d+$/.test(word);
+export const isNumberWord = isNumber;
 
 /** Whether a spoken word is the target word. Numbers carry the meaning, so they must be exact. */
 function sameWord(target: string, heard: string, age: AgeBand): boolean {

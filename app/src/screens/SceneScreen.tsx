@@ -11,6 +11,7 @@ import { ComoSeDiz } from './ComoSeDiz';
 import { buildScene, type PlayableBeat } from '../engine/scene';
 import { fill } from '../engine/template';
 import { matchAnswer } from '../engine/match';
+import { heardInstead } from '../engine/slots';
 import type { SmartReplies } from '../speech/smartReply';
 import { applyAttempt, applyOfflineAttempt, ladderOutcome, newTurn, parentOverride, type TurnState } from '../engine/turn';
 import { startRungFor, type Outcome, type PhraseProgress } from '../engine/ladder';
@@ -240,6 +241,12 @@ export function SceneScreen({ unit, sceneId, beats: given, title, child, recogni
         return;
       }
       reply.current = matched.answer.recast;
+      // The phrase with their own name or age in it ("Chamo-me João"): that's right, and Gui answers what they said.
+      const instead = result === 'got-it' || !beat.templates ? null : heardInstead(heard.transcript, beat.templates, child, child.age);
+      if (instead) {
+        result = 'got-it';
+        reply.current = instead.recast;
+      }
       // Something real the script doesn't cover ("Estou cansado"): Gui may answer it with a smart reply. It counts
       // as a near miss, so the phrase still gets practised; if the reply doesn't come, the script carries on.
       if (result !== 'got-it' && beat.freeReply && smartReplies && heard.transcript.trim() && beat.modelText) {
