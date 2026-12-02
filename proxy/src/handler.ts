@@ -1,3 +1,5 @@
+import { readLogs, writeLog, type LogStore } from './logs';
+
 // The speech proxy (design doc §5). It holds the speech service key so it never ships in the app, checks the app's
 // key, caps daily use (NFR-06), and forwards one short WAV to Azure Speech's pt-PT recogniser (FR-07).
 //
@@ -18,6 +20,10 @@ export interface Env {
   GEMINI_MODEL?: string;
   /** Optional KV namespace for the daily counter. Without it there's no cap. */
   USAGE?: { get(key: string): Promise<string | null>; put(key: string, value: string, opts?: { expirationTtl?: number }): Promise<void> };
+  /** Optional KV namespace for test-session logs (see logs.ts). Without it /log answers 501. */
+  LOGS?: LogStore;
+  /** Key for reading test-session logs back (X-Log-Key). Never in the app: only Dad and Claude's tools have it. */
+  LOG_KEY?: string;
 }
 
 export const DEFAULT_DAILY_LIMIT = 400;
@@ -38,10 +44,10 @@ const CORS = {
   'Access-Control-Max-Age': '86400',
 };
 
-const json = (status: number, body: unknown) =>
+export const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', ...CORS } });
 
-function sameKey(a: string, b: string): boolean {
+export function sameKey(a: string, b: string): boolean {
   if (!a || !b || a.length !== b.length) return false;
   let diff = 0;
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
@@ -96,11 +102,13 @@ async function underDailyLimit(env: Env, day: string, kind = 'usage'): Promise<b
 
 export async function handle(request: Request, env: Env, deps: Deps): Promise<Response> {
   const path = new URL(request.url).pathname;
-  const known = path === '/recognize' || path === '/reply';
+  if (path === '/logs' || path.startsWith('/logs/')) return readLogs(request, env, path);
+  const known = path === '/recognize' || path === '/reply' || path === '/log';
   if (request.method === 'OPTIONS' && known) return new Response(null, { status: 204, headers: CORS });
   if (request.method !== 'POST' || !known) return json(404, { error: 'not found' });
   if (!sameKey(request.headers.get('X-App-Key') ?? '', env.APP_KEY)) return json(401, { error: 'unauthorised' });
   if (path === '/reply') return reply(request, env, deps);
+  if (path === '/log') return writeLog(request, env, deps);
 
   let body: { locale?: unknown; expected?: unknown; audio?: unknown };
   try {

@@ -29,7 +29,7 @@ test('cloud: stops on a pause after speech and returns the transcript', async ()
   const seen: { expected: string; audio: string }[] = [];
   const mic = fakeMic([...Array(10)].map(loud).concat([...Array(12)].map(quiet)));
   const r = new CloudRecognizer({ url: 'https://proxy', appKey: 'k' }, mic, okFetch('olá gui', seen));
-  const { waitMs, levels, ...result } = await r.listen(request).result;
+  const { waitMs, levels, timing: _t, ...result } = await r.listen(request).result;
   assert.deepEqual(result, { transcript: 'olá gui', voicedMs: 1000 });
   assert.equal(levels?.chunks, 22);
   assert.equal(typeof waitMs, 'number');
@@ -130,8 +130,9 @@ test('cloud: silence is not sent to the service', async () => {
   const r = new CloudRecognizer({ url: 'https://proxy', appKey: 'k' }, fakeMic([quiet(), quiet()]), fetchFn);
   const l = r.listen(request);
   setTimeout(() => l.release(), 20);
-  const { levels, ...result } = await l.result;
+  const { levels, timing, ...result } = await l.result;
   assert.deepEqual(result, { transcript: '', voicedMs: 0 });
+  assert.equal(typeof timing?.releasedMs, 'number');
   assert.deepEqual(levels, { chunks: 2, peak: 0, noise: 0, voice: 0 });
   assert.equal(calls, 0);
 });
@@ -156,7 +157,7 @@ test('cloud: a quiet microphone with no automatic gain, like the iPad\'s, is sti
 test('cloud: no connection falls back with the length of the voice (NFR-02)', async () => {
   const fetchFn = (async () => { throw new TypeError('Network request failed'); }) as unknown as typeof fetch;
   const r = new CloudRecognizer({ url: 'https://proxy', appKey: 'k' }, fakeMic([...Array(12)].map(loud).concat([...Array(12)].map(quiet))), fetchFn);
-  const { waitMs, levels: _levels, ...result } = await r.listen(request).result;
+  const { waitMs, levels: _levels, timing: _t, ...result } = await r.listen(request).result;
   assert.deepEqual(result, { transcript: '', voicedMs: 1200, offline: true });
   assert.equal(typeof waitMs, 'number', 'a failed wait is timed too');
 });

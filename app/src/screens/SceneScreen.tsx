@@ -13,6 +13,8 @@ import { fill } from '../engine/template';
 import { matchAnswer } from '../engine/match';
 import { heardInstead } from '../engine/slots';
 import { withLearned, type Learned, type LearnHow } from '../engine/learned';
+import { logEntry, testSessionAudio } from '../speech/testLog';
+import { micProfile } from '../speech/profile';
 import type { MatchTarget } from '../engine/match';
 import type { MicState } from '../speech/useHoldToTalk';
 import type { SmartReplies } from '../speech/smartReply';
@@ -86,6 +88,7 @@ interface Props {
  */
 export function SceneScreen({ unit, sceneId, beats: given, title, child, recognizer, progress, onTurn, onFinished, onExit, wear, smartReplies, onWordLearned, settings, learned, onLearn }: Props) {
   const beats = useMemo(() => given ?? buildScene(unit, sceneId, child), [given, unit, sceneId, child]);
+  useEffect(() => logEntry({ kind: 'scene', unit: unit.id, scene: sceneId, title: title ?? null, beats: beats.length }), [unit.id, sceneId]);
   const [index, setIndex] = useState(0);
   const [turn, setTurn] = useState<TurnState>(newTurn());
   const [mic, setMic] = useState<MicState>('idle');
@@ -196,7 +199,7 @@ export function SceneScreen({ unit, sceneId, beats: given, title, child, recogni
       say('Segura e fala!');
       return;
     }
-    const l = recognizer.listen({ locale: 'pt-PT', expectedText: beat.modelText, maxDurationMs: MAX_LISTEN_MS, keepAudio: settings?.listenBack }, setLevel);
+    const l = recognizer.listen({ locale: 'pt-PT', expectedText: beat.modelText, maxDurationMs: MAX_LISTEN_MS, keepAudio: settings?.listenBack || testSessionAudio() }, setLevel);
     listening.current = l;
     setMic('starting');
     void l.started.then(() => setMic((m) => (m === 'starting' ? 'listening' : m)));
@@ -209,6 +212,7 @@ export function SceneScreen({ unit, sceneId, beats: given, title, child, recogni
       // The microphone didn't start (no permission, or none available). Don't count it as a try:
       // say so plainly for the grown-up, and the parent override still works.
       console.warn('Microphone unavailable', e);
+      logEntry({ kind: 'mic-error', beat: `${beat.unitId}/${sceneId}/${beat.id}`, error: String(e) });
       listening.current = null;
       setMic('idle');
       setLevel(0);
@@ -234,14 +238,43 @@ export function SceneScreen({ unit, sceneId, beats: given, title, child, recogni
     }
   };
 
+  /** One turn for a test session's log, if Dad switched one on (speech/testLog.ts). */
+  const logTurn = (heard: RecognitionResult, r: { result: string; instead: string | null; learnedHelped: boolean; next: TurnState }) =>
+    logEntry(
+      {
+        kind: 'turn',
+        beat: `${beat.unitId}/${sceneId}/${beat.id}`,
+        expected: beat.modelText,
+        heard: heard.transcript,
+        result: r.result,
+        instead: r.instead,
+        learnedHelped: r.learnedHelped,
+        attempt: r.next.attempts,
+        outcome: r.next.outcome,
+        done: r.next.done,
+        voicedMs: heard.voicedMs,
+        waitMs: heard.waitMs,
+        offline: !!heard.offline,
+        levels: heard.levels,
+        timing: heard.timing,
+        talkMode: micProfile().talkMode,
+        voiceLevel: micProfile().voiceLevel ?? null,
+      },
+      heard.audio,
+    );
+
   const onHeard = async (heard: RecognitionResult) => {
     if (!beat.target) return;
     let next: TurnState;
-    if (heard.offline) next = applyOfflineAttempt(turn, heard.voicedMs);
+    if (heard.offline) {
+      next = applyOfflineAttempt(turn, heard.voicedMs);
+      logTurn(heard, { result: 'offline', instead: null, learnedHelped: false, next });
+    }
     else {
       tries.current.push(heard.transcript);
       const matched = matchAnswer(heard.transcript, withLearned(beat.answers, learned ?? {}, beat.modelText), child.age);
       let result = matched.result;
+      const learnedHelped = result === 'got-it' && !!learned && matchAnswer(heard.transcript, beat.answers, child.age).result !== 'got-it';
       // Just an English word from the list ("water!"): that's "Como se diz?", and the try doesn't count (FR-11).
       const english = result === 'got-it' ? null : saidInEnglish(heard.transcript, words);
       if (english) {
@@ -267,6 +300,7 @@ export function SceneScreen({ unit, sceneId, beats: given, title, child, recogni
         }
       }
       next = applyAttempt(turn, { result, durationMs: heard.voicedMs });
+      logTurn(heard, { result, instead: instead?.value ?? null, learnedHelped, next });
       // Taken on the third try: if the speech service keeps hearing this child this way, learn it.
       if (next.outcome === 'accepted-attempt' && beat.modelText && beat.target) onLearn?.(beat.modelText, heard.transcript, 'third-try', beat.target);
     }
@@ -295,6 +329,7 @@ export function SceneScreen({ unit, sceneId, beats: given, title, child, recogni
   const override = () => {
     if (!beat.phrase || turn.done) return;
     const next = parentOverride(turn);
+    logEntry({ kind: 'override', beat: `${beat.unitId}/${sceneId}/${beat.id}`, expected: beat.modelText, tries: tries.current });
     // Dad heard it right, so what the speech service heard last time was this child saying it.
     const last = [...tries.current].reverse().find((t) => t.trim());
     if (last && beat.modelText && beat.target) onLearn?.(beat.modelText, last, 'override', beat.target);

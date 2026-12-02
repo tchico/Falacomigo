@@ -11,6 +11,7 @@ import type { RecognitionResult, SpeechRecognizer } from '../speech/types';
 import { useHoldToTalk } from '../speech/useHoldToTalk';
 import { calibrate, calibrationKey, CALIBRATION_TAKES, micProfile, parseCalibration, setMicProfile, type Calibration, type TalkMode } from '../speech/profile';
 import { forget, learn, learnedKey, parseLearned, type Learned } from '../engine/learned';
+import { LAST_TEST_SESSION_KEY, parseSummary, parseSwitch, TEST_SESSION_KEY, type TestSessionSummary, type TestSessionSwitch } from '../speech/testLog';
 import { readSettings, settingsKey } from '../settings/childSettings';
 import { toChildProfile, type Store, type StoredProfile } from '../store/store';
 import { MicButton } from '../ui/MicButton';
@@ -39,6 +40,7 @@ export function SpeechSection({ store, profiles, recognizer }: { store: Store; p
   return (
     <ScrollView contentContainerStyle={{ gap: 16, paddingBottom: 40 }}>
       <Text style={ui.h1}>Speech</Text>
+      <TestSession store={store} />
       <Tune store={store} profiles={profiles} recognizer={recognizer} />
       <Speed store={store} />
       <Check store={store} profiles={profiles} recognizer={recognizer} />
@@ -298,6 +300,46 @@ function Check({ store, profiles, recognizer }: { store: Store; profiles: Stored
         ) : null}
       </Panel>
     </>
+  );
+}
+
+/**
+ * A test session (speech/testLog.ts): the next session's turns, and their audio if ticked, go to the speech proxy's
+ * log for 14 days, so Claude can fetch them and see where the game mishears. Off again after that one session.
+ */
+function TestSession({ store }: { store: Store }) {
+  const [sw, setSw] = useState<TestSessionSwitch | null>(null);
+  const [last, setLast] = useState<TestSessionSummary | null>(null);
+  const proxy = !!process.env.EXPO_PUBLIC_SPEECH_PROXY_URL;
+  useEffect(() => {
+    void store.getSetting(TEST_SESSION_KEY).then((v) => setSw(parseSwitch(v)));
+    void store.getSetting(LAST_TEST_SESSION_KEY).then((v) => setLast(parseSummary(v)));
+  }, [store]);
+  if (!sw) return null;
+  const set = async (next: TestSessionSwitch) => {
+    setSw(next);
+    await store.setSetting(TEST_SESSION_KEY, JSON.stringify(next));
+  };
+
+  return (
+    <Panel title="🧪 Test session">
+      <Text style={ui.muted}>
+        Records the next session, start to “back to the start”, so Claude can look at what the game heard and how long things took. It goes to your
+        speech proxy and is deleted after 14 days. With audio ticked, each turn's recording goes too: only switch that on when you're happy for your
+        child's voice to be kept that long. It switches itself off after the one session.
+      </Text>
+      {!proxy ? <Text style={ui.body}>This needs the speech proxy (proxy/README.md, steps 5 and 6).</Text> : null}
+      <View style={styles.chips}>
+        <Chip label={sw.armed ? '● Recording the next session' : 'Record the next session'} on={sw.armed} onPress={() => void set({ ...sw, armed: !sw.armed })} />
+        <Chip label={sw.audio ? '☑ Include audio' : '☐ Include audio'} on={sw.audio} onPress={() => void set({ ...sw, audio: !sw.audio })} />
+      </View>
+      {last ? (
+        <Text style={ui.body}>
+          Last test session: <Text style={{ fontWeight: '800' }}>{last.session}</Text> · {last.sent} entries sent
+          {last.failed ? `, ${last.failed} failed` : ''}. {last.error ?? 'Tell Claude its name.'}
+        </Text>
+      ) : null}
+    </Panel>
   );
 }
 

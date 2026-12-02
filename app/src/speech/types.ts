@@ -8,7 +8,10 @@ export interface RecognitionRequest {
   expectedText: string;
   /** Listening stops after this long, or on silence (FR-06). */
   maxDurationMs: number;
-  /** Hand back the audio too, for "listen back" (FR-29). It's never sent anywhere else or kept. */
+  /**
+   * Hand back the audio too: for "listen back" (FR-29), played once, and for a test session Dad switched on, sent to
+   * his proxy's log (speech/testLog.ts). Otherwise it's never kept.
+   */
   keepAudio?: boolean;
   /** The loudness that counts as voice for this child on this tablet, from the calibration (speech/profile.ts). */
   voiceLevel?: number;
@@ -26,6 +29,8 @@ export interface RecognitionResult {
   waitMs?: number;
   /** What the microphone delivered, for the developer line under the scene: chunks, loudest and background levels. */
   levels?: { chunks: number; peak: number; noise: number; voice: number };
+  /** When things happened, in ms from the press: first sound in, the child letting go, listening stopping. For test sessions. */
+  timing?: { firstSoundMs?: number; releasedMs?: number; endedMs: number };
 }
 
 export interface Listening {

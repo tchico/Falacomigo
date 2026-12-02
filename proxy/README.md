@@ -8,6 +8,8 @@ checks the app's key, caps daily use, and returns what the child said.
 - **NFR-01:** one short request per turn. The app gives up after 5 seconds and uses the offline fallback.
 - **NFR-05:** audio stays in memory for the one request. Nothing is logged or stored, and Worker observability is off.
   Azure's short-audio REST API doesn't keep audio (don't turn on logging on a custom endpoint).
+  The one exception is a **test session** that Dad switches on in the parent zone (below): its turns, and their audio
+  if he ticks it, are kept in his own KV namespace for 14 days for Claude to look at, then deleted automatically.
 - **NFR-06:** optional daily cap with a KV counter (`DAILY_LIMIT`, default 400 recognitions a day).
   At roughly 3 seconds per turn that's about 20 minutes of audio a day, well under €5 a month on Azure's standard rate.
 
@@ -34,6 +36,14 @@ next line. The proxy throws the reply away (not understood) unless it is short, 
 Only text is sent, never audio; the app replaces the child's name with `{nome}` first. It has its own cap of 300 a day.
 Errors: 501 when `GEMINI_API_KEY` isn't set (the app then keeps to its script), 400 bad input, 429 daily cap, 502 model error.
 
+`POST /log` (optional, test sessions) with the same header and JSON body `{ "session": "ana-20261202-1015", "n": 3,
+"entry": { ... }, "audio": "<base64 WAV, optional>" }`. Stores the entry (and clip) for 14 days. 501 when the `LOGS`
+namespace isn't set up (the app then just doesn't log), 413 too big, 429 more than 1000 writes in a day.
+
+Reading back needs `X-Log-Key: <LOG_KEY>` instead, which is never in the app:
+`GET /logs` lists sessions, `GET /logs/<session>` returns its entries, `GET /logs/<session>/<n>.wav` a clip, and
+`DELETE /logs/<session>` deletes a session straight away. `node tools/fetch-test-logs.mjs` (at the repo root) downloads them.
+
 ## Setup
 
 1. Create an Azure Speech resource (a region in Europe, e.g. West Europe) and copy one of its keys.
@@ -58,6 +68,15 @@ Errors: 501 when `GEMINI_API_KEY` isn't set (the app then keeps to its script), 
    Check `GEMINI_MODEL` in `wrangler.toml` is a current Flash model, deploy again, and turn on "Gui's smart replies" in
    the app's parent zone. At a few hundred short requests a day this costs cents a month.
 5. In `app/`, copy `.env.example` to `.env.local` and fill in the worker URL and the same `APP_KEY`.
+6. Optional, test sessions (so Claude can look at what happened in a session):
+
+   ```bash
+   npx wrangler@4 kv namespace create LOGS   # paste the id into wrangler.toml, under [[kv_namespaces]] binding = "LOGS"
+   npx wrangler@4 secret put LOG_KEY         # another long random string, different from APP_KEY
+   npx wrangler@4 deploy
+   ```
+
+   Then in the app: parent zone → Speech → Test session.
 
 ## Tests
 

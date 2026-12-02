@@ -51,8 +51,12 @@ export class CloudRecognizer implements SpeechRecognizer {
     void ended.then(() => (stoppedAt = this.now()));
     /** Set when the child lets go: listening carries on briefly for the end of the sentence. */
     let released = false;
+    const t0 = this.now();
+    const timing: { firstSoundMs?: number; releasedMs?: number; endedMs: number } = { endedMs: 0 };
+    void ended.then(() => (timing.endedMs = this.now() - t0));
 
     const session = this.mic.start((raw, rate) => {
+      timing.firstSoundMs ??= this.now() - t0;
       flowing();
       const samples = resample(raw, rate, SAMPLE_RATE);
       chunks.push(samples);
@@ -65,6 +69,7 @@ export class CloudRecognizer implements SpeechRecognizer {
     const release = () => {
       if (released) return;
       released = true;
+      timing.releasedMs = this.now() - t0;
       // Children let go on the last word. Unless they've already gone quiet, keep listening until they do,
       // for up to a second.
       if (endpointer.quietMs >= TAIL_QUIET_MS) finish();
@@ -77,16 +82,16 @@ export class CloudRecognizer implements SpeechRecognizer {
       await mic.stop();
       const voicedMs = endpointer.voicedMs;
       const levels = { chunks: endpointer.chunks, peak: endpointer.peak, noise: endpointer.chunks ? endpointer.noise : 0, voice: endpointer.voiceLevel };
-      if (voicedMs < MIN_VOICE_TO_SEND_MS) return { transcript: '', voicedMs, levels };
+      // Listen back (FR-29) and test sessions are the only times the audio is handed on.
+      if (voicedMs < MIN_VOICE_TO_SEND_MS) return { transcript: '', voicedMs, levels, timing, ...(request.keepAudio ? { audio: encodeWav(chunks) } : {}) };
       const wav = encodeWav(louder(chunks));
-      // Listen back (FR-29) is the only time the audio is handed on, and only to be played once.
       const audio = request.keepAudio ? { audio: wav } : {};
       try {
         const transcript = await this.send(wav, request);
-        return { transcript, voicedMs, waitMs: this.now() - stoppedAt, levels, ...audio };
+        return { transcript, voicedMs, waitMs: this.now() - stoppedAt, levels, timing, ...audio };
       } catch (e) {
         console.warn('Speech service not reached, using the offline fallback', e);
-        return { transcript: '', voicedMs, offline: true, waitMs: this.now() - stoppedAt, levels, ...audio };
+        return { transcript: '', voicedMs, offline: true, waitMs: this.now() - stoppedAt, levels, timing, ...audio };
       }
     })();
 

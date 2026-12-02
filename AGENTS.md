@@ -8,4 +8,5 @@
 - Speech check reports from the parent zone go in `content/speech-checks/` (see its README). The tests judge them again, so a change to accepted answers can't make the game miss real children's answers (NFR-11).
 - Keep the game generous: never tell a child they're wrong. Near misses get a recast, not a correction (design doc §3 and §5).
 - No accounts, ads, tracking or in-app purchases. Children's audio is not stored by default (NFR-05).
+- Test sessions: when Dad says he ran one, fetch it with `node tools/fetch-test-logs.mjs <session>` (needs `FALA_PROXY` and `FALA_LOG_KEY`; see proxy/README.md). It lands in git-ignored `test-logs/`: read `turns.md`, analyse the clips, never commit any of it.
 - App-specific Expo guidance is in `app/AGENTS.md`. Before finishing: `cd app && npm run typecheck && npm test`.

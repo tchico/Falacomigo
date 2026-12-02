@@ -19,6 +19,7 @@ import { openStore } from './src/store/open';
 import { initVoice, setVoiceVolume, stop as stopVoice } from './src/audio/voice';
 import { calibrationKey, parseCalibration, setMicProfile } from './src/speech/profile';
 import { learn, learnedKey, parseLearned, type Learned, type LearnHow } from './src/engine/learned';
+import { endTestSession, LAST_TEST_SESSION_KEY, parseSwitch, startTestSession, TEST_SESSION_KEY } from './src/speech/testLog';
 import type { MatchTarget } from './src/engine/match';
 import { pauseMusic, playMusic, setMusicVolume } from './src/audio/music';
 import { initRecordings } from './src/audio/recordings';
@@ -156,7 +157,19 @@ export default function App() {
     // Their talk button and, once calibrated, their own voice level on this tablet.
     const calibrated = parseCalibration(await store.getSetting(calibrationKey(c.id)));
     setMicProfile({ talkMode: chosen.talkMode, voiceLevel: calibrated?.voiceLevel });
-    setLearned(parseLearned(await store.getSetting(learnedKey(c.id))));
+    const known = parseLearned(await store.getSetting(learnedKey(c.id)));
+    setLearned(known);
+    // A test session Dad switched on: this session's turns go to his proxy's log (speech/testLog.ts).
+    const test = parseSwitch(await store.getSetting(TEST_SESSION_KEY));
+    if (test.armed) {
+      // Only this one session: the switch goes off now, even if the app is closed before the end.
+      await store.setSetting(TEST_SESSION_KEY, JSON.stringify({ armed: false, audio: test.audio }));
+      startTestSession({
+        childName: c.name,
+        audio: test.audio,
+        meta: { platform: Platform.OS, os: String(Platform.Version), age: c.age, talkMode: chosen.talkMode, listenBack: chosen.listenBack, voiceLevel: calibrated?.voiceLevel ?? null, learnedPhrases: Object.keys(known).length },
+      });
+    }
     // Each child's own volumes (NFR-10).
     setVoiceVolume(chosen.voiceVolume);
     setMusicVolume(chosen.musicVolume);
@@ -244,6 +257,11 @@ export default function App() {
 
   const backToStart = async () => {
     void stopVoice();
+    // A test session ends with the session, and the switch goes off again.
+    void endTestSession('back to start').then(async (summary) => {
+      if (!summary || !store) return;
+      await store.setSetting(LAST_TEST_SESSION_KEY, JSON.stringify(summary));
+    });
     pauseMusic();
     setVoiceVolume(1);
     setMicProfile({ talkMode: 'hold' });
