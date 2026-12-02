@@ -62,6 +62,68 @@ test('cloud: letting go of the button stops listening', async () => {
   assert.equal((await l.result).voicedMs, 300);
 });
 
+/** A microphone that sends one 100 ms chunk every few real milliseconds, like a live one. */
+function liveMic(script: Int16Array[], everyMs = 5): MicSource {
+  return {
+    async start(onChunk: (s: Int16Array, rate: number) => void) {
+      let i = 0;
+      const timer = setInterval(() => (i < script.length ? onChunk(script[i++], 16000) : clearInterval(timer)), everyMs);
+      return { stop: async () => clearInterval(timer) };
+    },
+  };
+}
+
+test('cloud: letting go on the last word keeps listening until the child goes quiet', async () => {
+  const script = [...[...Array(6)].map(loud), ...[...Array(20)].map(quiet)];
+  const r = new CloudRecognizer({ url: 'https://proxy', appKey: 'k' }, liveMic(script), okFetch('ola'));
+  const l = r.listen(request);
+  // Let go after three loud chunks: three more words' worth still come in.
+  setTimeout(() => l.release(), 17);
+  const result = await l.result;
+  assert.equal(result.voicedMs, 600);
+  // Stopped after 400 ms of quiet, not at the end of the script.
+  assert.ok(result.levels!.chunks <= 11, `stopped after ${result.levels!.chunks} chunks`);
+});
+
+test('cloud: letting go after going quiet stops straight away', async () => {
+  const r = new CloudRecognizer({ url: 'https://proxy', appKey: 'k' }, fakeMic([loud(), loud(), quiet(), quiet(), quiet(), quiet(), quiet()]), okFetch('ola'));
+  const l = r.listen(request);
+  const t0 = Date.now();
+  setTimeout(() => l.release(), 20);
+  await l.result;
+  assert.ok(Date.now() - t0 < 500);
+});
+
+test('cloud: says when sound is really coming in', async () => {
+  let send!: () => void;
+  const mic: MicSource = {
+    async start(onChunk) {
+      send = () => onChunk(loud(), 16000);
+      return { stop: async () => {} };
+    },
+  };
+  const l = new CloudRecognizer({ url: 'https://proxy', appKey: 'k' }, mic, okFetch('ola')).listen(request);
+  let started = false;
+  void l.started.then(() => (started = true));
+  await new Promise((t) => setTimeout(t, 10));
+  assert.equal(started, false, 'not before the first sound');
+  send();
+  await l.started;
+  l.release();
+});
+
+test('cloud: a calibrated voice level replaces the default', async () => {
+  // A voice at 0.012 in a room as loud as it, so only the calibrated level can hear it.
+  const voice = () => new Int16Array(1600).map((_, i) => (i % 2 ? 400 : -400));
+  const r = new CloudRecognizer({ url: 'https://proxy', appKey: 'k' }, fakeMic([...Array(5)].map(voice)), okFetch('ola'));
+  const plain = r.listen(request);
+  setTimeout(() => plain.release(), 20);
+  assert.equal((await plain.result).voicedMs, 0);
+  const tuned = r.listen({ ...request, voiceLevel: 0.01 });
+  setTimeout(() => tuned.release(), 20);
+  assert.equal((await tuned.result).voicedMs, 500);
+});
+
 test('cloud: silence is not sent to the service', async () => {
   let calls = 0;
   const fetchFn = (async () => { calls++; return new Response('{}'); }) as unknown as typeof fetch;
@@ -70,7 +132,7 @@ test('cloud: silence is not sent to the service', async () => {
   setTimeout(() => l.release(), 20);
   const { levels, ...result } = await l.result;
   assert.deepEqual(result, { transcript: '', voicedMs: 0 });
-  assert.deepEqual(levels, { chunks: 2, peak: 0, noise: 0 });
+  assert.deepEqual(levels, { chunks: 2, peak: 0, noise: 0, voice: 0 });
   assert.equal(calls, 0);
 });
 

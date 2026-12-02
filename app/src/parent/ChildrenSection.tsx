@@ -91,6 +91,15 @@ export function ChildrenSection({ store, profiles, onChanged }: { store: Store; 
                 <Text style={[ui.muted, { flex: 1 }]}>They hear their own turn played back. The recording is only kept long enough to play it.</Text>
               </View>
               <View style={styles.field}>
+                <Text style={styles.label}>Talk button</Text>
+                {(['hold', 'tap'] as const).map((m) => (
+                  <Pressable key={m} accessibilityRole="radio" accessibilityLabel={`Talk button for child ${i + 1}: ${m}`} accessibilityState={{ checked: settings[p.id].talkMode === m }} onPress={() => editSettings(p.id, { talkMode: m })} style={[styles.choice, styles.wide, settings[p.id].talkMode === m && styles.chosen]}>
+                    <Text style={[styles.choiceText, settings[p.id].talkMode === m && { color: colors.white }]}>{m === 'hold' ? 'Hold' : 'Tap'}</Text>
+                  </Pressable>
+                ))}
+                <Text style={[ui.muted, { flex: 1 }]}>Hold: talk while holding 🎤. Tap: tap once, and it stops when they pause. Try Tap if they let go too early.</Text>
+              </View>
+              <View style={styles.field}>
                 <Text style={styles.label}>Voice volume</Text>
                 <Levels choices={VOICE_CHOICES} value={settings[p.id].voiceVolume} onChange={(voiceVolume) => editSettings(p.id, { voiceVolume })} label={`Voice volume for child ${i + 1}`} />
                 <Text style={ui.muted}>Gui, the characters and your recordings</Text>

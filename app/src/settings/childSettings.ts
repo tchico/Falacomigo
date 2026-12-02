@@ -1,6 +1,7 @@
 // Settings for each child, chosen in the parent zone (FR-29). Stored in the settings table as JSON, one row a child.
 
 import type { AgeBand } from '../content/types';
+import type { TalkMode } from '../speech/profile';
 
 export interface ChildSettings {
   /** The English line under what the characters say. On for the 8-year-old, off for the 6-year-old, by default. */
@@ -16,6 +17,11 @@ export interface ChildSettings {
   voiceVolume: number;
   /** How loud Gui's tune is on the quiet screens, 0 (off)..1 (NFR-10). */
   musicVolume: number;
+  /**
+   * Hold the mic button while talking, or tap once and it stops on a pause. Tapping by default for the 6-year-old,
+   * who tends to let go before the end of the sentence.
+   */
+  talkMode: TalkMode;
 }
 
 export const SESSION_CHOICES = [10, 12, 15, 20] as const;
@@ -23,7 +29,7 @@ export const VOICE_CHOICES = [0.25, 0.5, 0.75, 1] as const;
 export const MUSIC_CHOICES = [0, 0.25, 0.5, 0.75, 1] as const;
 
 export function defaultSettings(age: AgeBand, aimMinutes: number): ChildSettings {
-  return { subtitles: age === 8, sessionMinutes: aimMinutes, listenBack: false, voiceVolume: 1, musicVolume: 0.5 };
+  return { subtitles: age === 8, sessionMinutes: aimMinutes, listenBack: false, voiceVolume: 1, musicVolume: 0.5, talkMode: age === 6 ? 'tap' : 'hold' };
 }
 
 export const settingsKey = (childId: string) => `child:${childId}:settings`;
@@ -40,6 +46,7 @@ export function readSettings(saved: string | null, age: AgeBand, aimMinutes: num
       listenBack: typeof s.listenBack === 'boolean' ? s.listenBack : d.listenBack,
       voiceVolume: inRange(s.voiceVolume, 0.25, 1) ?? d.voiceVolume,
       musicVolume: inRange(s.musicVolume, 0, 1) ?? d.musicVolume,
+      talkMode: s.talkMode === 'tap' || s.talkMode === 'hold' ? s.talkMode : d.talkMode,
     };
   } catch {
     return d;

@@ -12,6 +12,9 @@ import { buildScene, type PlayableBeat } from '../engine/scene';
 import { fill } from '../engine/template';
 import { matchAnswer } from '../engine/match';
 import { heardInstead } from '../engine/slots';
+import { withLearned, type Learned, type LearnHow } from '../engine/learned';
+import type { MatchTarget } from '../engine/match';
+import type { MicState } from '../speech/useHoldToTalk';
 import type { SmartReplies } from '../speech/smartReply';
 import { applyAttempt, applyOfflineAttempt, ladderOutcome, newTurn, parentOverride, type TurnState } from '../engine/turn';
 import { startRungFor, type Outcome, type PhraseProgress } from '../engine/ladder';
@@ -71,17 +74,21 @@ interface Props {
   onWordLearned?: () => void;
   /** Dad's settings for this child (FR-29). */
   settings?: ChildSettings;
+  /** What the speech service hears when this child says phrases right (engine/learned.ts). */
+  learned?: Learned;
+  /** A confirmed answer the game didn't take straight away, to learn from. */
+  onLearn?: (say: string, transcript: string, how: LearnHow, target: MatchTarget) => void;
 }
 
 /**
  * One scene, beat by beat (FR-03: speaking is the only way forward).
  * With the stub recogniser, a developer panel at the bottom stands in for the microphone.
  */
-export function SceneScreen({ unit, sceneId, beats: given, title, child, recognizer, progress, onTurn, onFinished, onExit, wear, smartReplies, onWordLearned, settings }: Props) {
+export function SceneScreen({ unit, sceneId, beats: given, title, child, recognizer, progress, onTurn, onFinished, onExit, wear, smartReplies, onWordLearned, settings, learned, onLearn }: Props) {
   const beats = useMemo(() => given ?? buildScene(unit, sceneId, child), [given, unit, sceneId, child]);
   const [index, setIndex] = useState(0);
   const [turn, setTurn] = useState<TurnState>(newTurn());
-  const [mic, setMic] = useState<'idle' | 'listening' | 'thinking'>('idle');
+  const [mic, setMic] = useState<MicState>('idle');
   const [level, setLevel] = useState(0);
   const listening = useRef<Listening | null>(null);
   const holding = useRef(false);
@@ -191,9 +198,10 @@ export function SceneScreen({ unit, sceneId, beats: given, title, child, recogni
     }
     const l = recognizer.listen({ locale: 'pt-PT', expectedText: beat.modelText, maxDurationMs: MAX_LISTEN_MS, keepAudio: settings?.listenBack }, setLevel);
     listening.current = l;
-    setMic('listening');
+    setMic('starting');
+    void l.started.then(() => setMic((m) => (m === 'starting' ? 'listening' : m)));
     // The character leans in from the moment the child stops, while the answer is on its way (NFR-12).
-    void l.ended.then(() => setMic((m) => (m === 'listening' ? 'thinking' : m)));
+    void l.ended.then(() => setMic((m) => (m === 'listening' || m === 'starting' ? 'thinking' : m)));
     let heard: RecognitionResult;
     try {
       heard = await l.result;
@@ -232,7 +240,7 @@ export function SceneScreen({ unit, sceneId, beats: given, title, child, recogni
     if (heard.offline) next = applyOfflineAttempt(turn, heard.voicedMs);
     else {
       tries.current.push(heard.transcript);
-      const matched = matchAnswer(heard.transcript, beat.answers, child.age);
+      const matched = matchAnswer(heard.transcript, withLearned(beat.answers, learned ?? {}, beat.modelText), child.age);
       let result = matched.result;
       // Just an English word from the list ("water!"): that's "Como se diz?", and the try doesn't count (FR-11).
       const english = result === 'got-it' ? null : saidInEnglish(heard.transcript, words);
@@ -259,6 +267,8 @@ export function SceneScreen({ unit, sceneId, beats: given, title, child, recogni
         }
       }
       next = applyAttempt(turn, { result, durationMs: heard.voicedMs });
+      // Taken on the third try: if the speech service keeps hearing this child this way, learn it.
+      if (next.outcome === 'accepted-attempt' && beat.modelText && beat.target) onLearn?.(beat.modelText, heard.transcript, 'third-try', beat.target);
     }
     setTurn(next);
     // Listen back (FR-29): the child hears their own turn first, then Gui's reply.
@@ -285,6 +295,9 @@ export function SceneScreen({ unit, sceneId, beats: given, title, child, recogni
   const override = () => {
     if (!beat.phrase || turn.done) return;
     const next = parentOverride(turn);
+    // Dad heard it right, so what the speech service heard last time was this child saying it.
+    const last = [...tries.current].reverse().find((t) => t.trim());
+    if (last && beat.modelText && beat.target) onLearn?.(beat.modelText, last, 'override', beat.target);
     setTurn(next);
     finishTurn(next);
   };

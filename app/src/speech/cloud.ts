@@ -4,6 +4,7 @@
 // The audio only lives in memory for this one request (NFR-05).
 
 import { DEFAULT_ENDPOINTER, Endpointer, encodeWav, louder, resample, rms, SAMPLE_RATE, toBase64 } from './pcm';
+import { micProfile } from './profile';
 import type { Listening, RecognitionRequest, RecognitionResult, SpeechRecognizer } from './types';
 
 /** Where the microphone's audio comes from. The app uses expo-audio (mic.ts); tests use a fake. */
@@ -21,6 +22,10 @@ export interface ProxyConfig {
 
 /** Less voice than this is a cough or a tap, not an attempt, so it isn't worth sending. */
 const MIN_VOICE_TO_SEND_MS = 250;
+/** After the child lets go, listening stops once it has been quiet this long... */
+const TAIL_QUIET_MS = 400;
+/** ...or after this long at most. */
+const TAIL_MAX_MS = 1_000;
 
 export class CloudRecognizer implements SpeechRecognizer {
   readonly name = 'cloud';
@@ -35,27 +40,43 @@ export class CloudRecognizer implements SpeechRecognizer {
 
   listen(request: RecognitionRequest, onLevel?: (level: number) => void): Listening {
     const chunks: Int16Array[] = [];
-    const endpointer = new Endpointer({ ...DEFAULT_ENDPOINTER, maxMs: request.maxDurationMs });
+    const voiceLevel = request.voiceLevel ?? micProfile().voiceLevel;
+    const endpointer = new Endpointer({ ...DEFAULT_ENDPOINTER, ...(voiceLevel ? { voiceLevel } : {}), maxMs: request.maxDurationMs });
     let finish!: () => void;
     const ended = new Promise<void>((r) => (finish = r));
+    let flowing!: () => void;
+    const started = new Promise<void>((r) => (flowing = r));
     // NFR-01 is timed from the moment the child stops, which is also when the screen starts showing it's thinking.
     let stoppedAt = 0;
     void ended.then(() => (stoppedAt = this.now()));
+    /** Set when the child lets go: listening carries on briefly for the end of the sentence. */
+    let released = false;
 
     const session = this.mic.start((raw, rate) => {
+      flowing();
       const samples = resample(raw, rate, SAMPLE_RATE);
       chunks.push(samples);
       const level = rms(samples);
       onLevel?.(level);
       if (endpointer.push(level, (samples.length / SAMPLE_RATE) * 1000)) finish();
+      else if (released && endpointer.quietMs >= TAIL_QUIET_MS) finish();
     });
+
+    const release = () => {
+      if (released) return;
+      released = true;
+      // Children let go on the last word. Unless they've already gone quiet, keep listening until they do,
+      // for up to a second.
+      if (endpointer.quietMs >= TAIL_QUIET_MS) finish();
+      else setTimeout(finish, TAIL_MAX_MS);
+    };
 
     const result = (async (): Promise<RecognitionResult> => {
       const mic = await session;
       await ended;
       await mic.stop();
       const voicedMs = endpointer.voicedMs;
-      const levels = { chunks: endpointer.chunks, peak: endpointer.peak, noise: endpointer.chunks ? endpointer.noise : 0 };
+      const levels = { chunks: endpointer.chunks, peak: endpointer.peak, noise: endpointer.chunks ? endpointer.noise : 0, voice: endpointer.voiceLevel };
       if (voicedMs < MIN_VOICE_TO_SEND_MS) return { transcript: '', voicedMs, levels };
       const wav = encodeWav(louder(chunks));
       // Listen back (FR-29) is the only time the audio is handed on, and only to be played once.
@@ -70,8 +91,11 @@ export class CloudRecognizer implements SpeechRecognizer {
     })();
 
     // If the mic never started, don't leave anyone waiting on the release.
-    session.catch(() => finish());
-    return { result, release: finish, ended };
+    session.catch(() => {
+      flowing();
+      finish();
+    });
+    return { result, release, ended, started };
   }
 
   private async send(wav: Uint8Array, request: RecognitionRequest): Promise<string> {

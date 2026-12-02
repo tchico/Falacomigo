@@ -152,6 +152,11 @@ export function missedWords(phrase: string, transcript: string, age: AgeBand): s
   return align(tokens(phrase), heard, age).misses;
 }
 
+/** How much of the phrase was heard, 0..1: the best share of an accepted version's words, in order. */
+export function closeness(transcript: string, target: MatchTarget, age: AgeBand): number {
+  return judge(tokens(transcript), target, age).coverage;
+}
+
 export function matchAttempt(transcript: string, target: MatchTarget, age: AgeBand): MatchResult {
   return judge(tokens(transcript), target, age).result;
 }

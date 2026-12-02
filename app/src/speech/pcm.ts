@@ -44,7 +44,10 @@ export class Endpointer {
   chunks = 0;
   peak = 0;
   noise = Infinity;
-  private quietMs = 0;
+  /** How long it has been quiet, up to now. */
+  quietMs = 0;
+  private voiceSum = 0;
+  private voiceChunks = 0;
 
   constructor(private readonly opts: EndpointerOptions = DEFAULT_ENDPOINTER) {}
 
@@ -57,6 +60,8 @@ export class Endpointer {
     this.noise = Math.min(this.noise, level);
     const voice = level >= this.opts.voiceLevel || (level >= this.opts.minVoiceLevel && level >= this.noise * this.opts.aboveNoise);
     if (voice) {
+      this.voiceSum += level;
+      this.voiceChunks++;
       this.voicedMs += chunkMs;
       this.quietMs = 0;
     } else {
@@ -64,6 +69,11 @@ export class Endpointer {
     }
     if (this.elapsedMs >= this.opts.maxMs) return true;
     return this.voicedMs > 0 && this.quietMs >= this.opts.silenceMs;
+  }
+
+  /** How loud the voice was on average, 0 if none was heard. The calibration uses it. */
+  get voiceLevel(): number {
+    return this.voiceChunks ? this.voiceSum / this.voiceChunks : 0;
   }
 }
 

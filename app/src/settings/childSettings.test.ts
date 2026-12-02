@@ -6,8 +6,8 @@ import { Store } from '../store/store';
 import { defaultSettings, readSettings, settingsKey } from './childSettings';
 
 test('child settings: subtitles follow the age band until Dad changes them, and listen back starts off (FR-29)', () => {
-  assert.deepEqual(defaultSettings(8, 12), { subtitles: true, sessionMinutes: 12, listenBack: false, voiceVolume: 1, musicVolume: 0.5 });
-  assert.deepEqual(defaultSettings(6, 12), { subtitles: false, sessionMinutes: 12, listenBack: false, voiceVolume: 1, musicVolume: 0.5 });
+  assert.deepEqual(defaultSettings(8, 12), { subtitles: true, sessionMinutes: 12, listenBack: false, voiceVolume: 1, musicVolume: 0.5, talkMode: 'hold' });
+  assert.deepEqual(defaultSettings(6, 12), { subtitles: false, sessionMinutes: 12, listenBack: false, voiceVolume: 1, musicVolume: 0.5, talkMode: 'tap' });
 });
 
 test('child settings: saved values win, and anything missing or broken falls back (FR-29)', () => {

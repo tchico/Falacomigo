@@ -17,6 +17,9 @@ import { StubRecognizer } from './src/speech/stub';
 import { saveTiming, withTimingLog } from './src/speech/timing';
 import { openStore } from './src/store/open';
 import { initVoice, setVoiceVolume, stop as stopVoice } from './src/audio/voice';
+import { calibrationKey, parseCalibration, setMicProfile } from './src/speech/profile';
+import { learn, learnedKey, parseLearned, type Learned, type LearnHow } from './src/engine/learned';
+import type { MatchTarget } from './src/engine/match';
 import { pauseMusic, playMusic, setMusicVolume } from './src/audio/music';
 import { initRecordings } from './src/audio/recordings';
 import { SMART_REPLIES, toChildProfile, type Store, type StoredProfile } from './src/store/store';
@@ -127,6 +130,16 @@ export default function App() {
   const musicOn = !!child && MUSIC_SCREENS.includes(screen.name);
   useEffect(() => (musicOn ? playMusic() : pauseMusic()), [musicOn]);
 
+  /** What the speech service hears when this child says phrases right (engine/learned.ts). */
+  const [learned, setLearned] = useState<Learned>({});
+  const onLearn = (say: string, transcript: string, how: LearnHow, target: MatchTarget) => {
+    if (!store || !child) return;
+    const next = learn(learned, say, transcript, how, target, child.age);
+    if (next === learned) return;
+    setLearned(next);
+    store.setSetting(learnedKey(child.id), JSON.stringify(next)).catch((e) => console.error('Could not save what was learned', e));
+  };
+
   const pick = async (p: StoredProfile) => {
     if (!store) return;
     const c = toChildProfile(p);
@@ -140,6 +153,10 @@ export default function App() {
     ]);
     const chosen = readSettings(saved, c.age, guiLines.session.aimMinutes);
     setSettings(chosen);
+    // Their talk button and, once calibrated, their own voice level on this tablet.
+    const calibrated = parseCalibration(await store.getSetting(calibrationKey(c.id)));
+    setMicProfile({ talkMode: chosen.talkMode, voiceLevel: calibrated?.voiceLevel });
+    setLearned(parseLearned(await store.getSetting(learnedKey(c.id))));
     // Each child's own volumes (NFR-10).
     setVoiceVolume(chosen.voiceVolume);
     setMusicVolume(chosen.musicVolume);
@@ -159,8 +176,11 @@ export default function App() {
     if (!store) return;
     const reached = await Promise.all(pair.map(async (p) => getUnit(nextScene(units, await store.scenesPlayed(p.id)).unitId).unit));
     // Loud enough for whichever of them needs it louder (NFR-10).
-    const vols = await Promise.all(pair.map(async (p) => readSettings(await store.getSetting(settingsKey(p.id)), p.age, guiLines.session.aimMinutes).voiceVolume));
-    setVoiceVolume(Math.max(...vols));
+    const both = await Promise.all(pair.map(async (p) => readSettings(await store.getSetting(settingsKey(p.id)), p.age, guiLines.session.aimMinutes)));
+    setVoiceVolume(Math.max(...both.map((s) => s.voiceVolume)));
+    // Tapping if either of them taps, and listening for the quieter voice.
+    const levels = (await Promise.all(pair.map(async (p) => parseCalibration(await store.getSetting(calibrationKey(p.id)))?.voiceLevel))).filter((v): v is number => !!v);
+    setMicProfile({ talkMode: both.some((s) => s.talkMode === 'tap') ? 'tap' : 'hold', voiceLevel: levels.length === 2 ? Math.min(...levels) : undefined });
     setScreen({ name: 'together', pair, reachedUnit: Math.min(...reached) });
   };
 
@@ -226,6 +246,7 @@ export default function App() {
     void stopVoice();
     pauseMusic();
     setVoiceVolume(1);
+    setMicProfile({ talkMode: 'hold' });
     setChild(null);
     setScreen({ name: 'pick' });
     if (store) await refreshProfiles(store);
@@ -314,6 +335,8 @@ export default function App() {
           settings={settings}
           wear={wear}
           smartReplies={smartOn ? smartReplies : null}
+          learned={learned}
+          onLearn={onLearn}
         />
       )}
 
@@ -332,6 +355,8 @@ export default function App() {
           settings={settings}
           wear={wear}
           smartReplies={smartOn ? smartReplies : null}
+          learned={learned}
+          onLearn={onLearn}
         />
       )}
 

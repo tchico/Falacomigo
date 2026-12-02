@@ -10,6 +10,8 @@ export interface RecognitionRequest {
   maxDurationMs: number;
   /** Hand back the audio too, for "listen back" (FR-29). It's never sent anywhere else or kept. */
   keepAudio?: boolean;
+  /** The loudness that counts as voice for this child on this tablet, from the calibration (speech/profile.ts). */
+  voiceLevel?: number;
 }
 
 export interface RecognitionResult {
@@ -23,7 +25,7 @@ export interface RecognitionResult {
   /** How long the answer took to come back after the child stopped talking, in ms, when it was sent (NFR-01). */
   waitMs?: number;
   /** What the microphone delivered, for the developer line under the scene: chunks, loudest and background levels. */
-  levels?: { chunks: number; peak: number; noise: number };
+  levels?: { chunks: number; peak: number; noise: number; voice: number };
 }
 
 export interface Listening {
@@ -33,6 +35,8 @@ export interface Listening {
   release(): void;
   /** Resolves the moment listening stops, before the answer is back, so the screen can show it's thinking (NFR-12). */
   ended: Promise<void>;
+  /** Resolves once sound is really coming in. The microphone takes a moment to start, so the button waits for this to say "listening". */
+  started: Promise<void>;
 }
 
 export interface SpeechRecognizer {
