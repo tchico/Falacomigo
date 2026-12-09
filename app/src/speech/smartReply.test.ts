@@ -39,7 +39,9 @@ test('smart reply: says how the last ask went, for test sessions', async () => {
     return r.last?.outcome;
   };
   assert.equal(await outcome({ understood: true, reply: 'Olá!' }), 'replied');
+  assert.equal(await outcome({ understood: true, reply: 'Olá!', thinking: 'minimal' }), 'replied (minimal)');
   assert.equal(await outcome({ understood: false, reply: '' }), 'not understood');
+  assert.equal(await outcome({ understood: false, reply: '', why: 'cut off (MAX_TOKENS)' }), 'not understood (cut off (MAX_TOKENS))');
   assert.equal(await outcome({ error: 'language model 404', detail: 'models/x is not found' }, 502), 'HTTP 502: language model 404: models/x is not found');
   assert.equal(await outcome({}, 501), 'HTTP 501');
   assert.equal(await outcome({}, 200, 200, 20), 'timeout');

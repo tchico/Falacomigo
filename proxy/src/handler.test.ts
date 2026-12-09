@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { azureRequest, checkReply, handle, parseAzure, type Env } from './handler';
+import { azureRequest, checkReply, handle, parseAzure, resetThinking, type Env } from './handler';
 
 const wavB64 = Buffer.from('RIFF....WAVEfmt ').toString('base64');
 
@@ -108,10 +108,11 @@ test('reply: off unless a Gemini key is set, and the app key is still checked', 
 });
 
 test('reply: sends only the text to Gemini, with Gui\'s instructions and strict safety, and returns the checked reply', async () => {
+  resetThinking();
   const { calls, deps } = azure(gemini({ understood: true, reply: 'Estás cansado? Eu também! Estou cansado.' }));
   const res = await handle(post(ask, 'secret', '/reply'), env({ GEMINI_API_KEY: 'g', GEMINI_MODEL: 'gemini-test' }), deps);
   assert.equal(res.status, 200);
-  assert.deepEqual(await res.json(), { understood: true, reply: 'Estás cansado? Eu também! Estou cansado.' });
+  assert.deepEqual(await res.json(), { understood: true, reply: 'Estás cansado? Eu também! Estou cansado.', thinking: 'off' });
   const req = calls[0];
   assert.match(req.url, /models\/gemini-test:generateContent$/);
   assert.equal(req.headers.get('x-goog-api-key'), 'g');
@@ -121,18 +122,42 @@ test('reply: sends only the text to Gemini, with Gui\'s instructions and strict 
   assert.ok(sent.safetySettings.every((s: { threshold: string }) => s.threshold === 'BLOCK_LOW_AND_ABOVE'));
 });
 
-test('reply: a model that refuses the thinking setting is asked again without it', async () => {
+test('reply: a model that refuses to switch thinking off gets the least thinking it takes, remembered', async () => {
+  resetThinking();
+  const sent: Record<string, unknown>[] = [];
+  // Like a model that must think, and only knows thinking levels.
+  const fetchFn = (async (req: Request) => {
+    const body = (await req.json()) as { generationConfig: { thinkingConfig?: Record<string, unknown> } };
+    sent.push(body.generationConfig);
+    if (body.generationConfig.thinkingConfig?.thinkingBudget === 0) return new Response(JSON.stringify({ error: { message: 'Thinking budget is not supported' } }), { status: 400 });
+    return new Response(JSON.stringify(gemini({ understood: true, reply: 'Que bom!' })), { status: 200 });
+  }) as unknown as typeof fetch;
+  const deps = { fetch: fetchFn, now: () => new Date('2026-12-09T10:00:00Z') };
+  const e = env({ GEMINI_API_KEY: 'g' });
+  assert.deepEqual(await (await handle(post(ask, 'secret', '/reply'), e, deps)).json(), { understood: true, reply: 'Que bom!', thinking: 'minimal' });
+  assert.equal(sent.length, 2);
+  assert.deepEqual(sent[1].thinkingConfig, { thinkingLevel: 'minimal' });
+  assert.equal(sent[1].maxOutputTokens, 1024, 'room for the thinking');
+  // The next reply goes straight to what works.
+  await handle(post(ask, 'secret', '/reply'), e, deps);
+  assert.equal(sent.length, 3);
+  resetThinking();
+});
+
+test('reply: a model that refuses every thinking setting gets the plain request', async () => {
+  resetThinking();
   const sent: Record<string, unknown>[] = [];
   const fetchFn = (async (req: Request) => {
     const body = (await req.json()) as { generationConfig: Record<string, unknown> };
     sent.push(body.generationConfig);
-    if (body.generationConfig.thinkingConfig) return new Response(JSON.stringify({ error: { message: 'Thinking budget is not supported' } }), { status: 400 });
+    if (body.generationConfig.thinkingConfig) return new Response('{}', { status: 400 });
     return new Response(JSON.stringify(gemini({ understood: true, reply: 'Que bom!' })), { status: 200 });
   }) as unknown as typeof fetch;
   const res = await handle(post(ask, 'secret', '/reply'), env({ GEMINI_API_KEY: 'g' }), { fetch: fetchFn, now: () => new Date('2026-12-09T10:00:00Z') });
-  assert.deepEqual(await res.json(), { understood: true, reply: 'Que bom!' });
-  assert.equal(sent.length, 2);
-  assert.equal(sent[1].thinkingConfig, undefined);
+  assert.equal(((await res.json()) as { thinking: string }).thinking, 'default');
+  assert.equal(sent.length, 3);
+  assert.equal(sent[2].maxOutputTokens, 2048);
+  resetThinking();
 });
 
 test('reply: when the model fails, Google\'s reason comes back for the test log', async () => {
@@ -153,17 +178,22 @@ test('reply: rejects bad input before calling the model', async () => {
   assert.equal(calls.length, 0);
 });
 
-test('reply: anything odd from the model comes back as not understood', () => {
+test('reply: anything odd from the model comes back as not understood, saying why', () => {
   const none = { understood: false, reply: '' };
-  assert.deepEqual(checkReply(gemini({ understood: false, reply: '' })), none);
-  assert.deepEqual(checkReply(gemini({ understood: true, reply: 'Olá' }, 'SAFETY')), none);
-  assert.deepEqual(checkReply({ candidates: [] }), none);
-  assert.deepEqual(checkReply({ candidates: [{ content: { parts: [{ text: 'not json' }] } }] }), none);
+  const why = (r: ReturnType<typeof checkReply>) => r.why;
+  assert.equal(why(checkReply(gemini({ understood: true, reply: 'Olá' }, 'MAX_TOKENS'))), 'cut off (MAX_TOKENS)');
+  assert.equal(why(checkReply(gemini({ understood: false, reply: '' }))), 'model said no');
+  assert.match(why(checkReply(gemini({ understood: true, reply: 'E você, está bem?' }))) ?? '', /^not pt-PT/);
+  const plain = (r: ReturnType<typeof checkReply>) => ({ understood: r.understood, reply: r.reply });
+  assert.deepEqual(plain(checkReply(gemini({ understood: false, reply: '' }))), none);
+  assert.deepEqual(plain(checkReply(gemini({ understood: true, reply: 'Olá' }, 'SAFETY'))), none);
+  assert.deepEqual(plain(checkReply({ candidates: [] })), none);
+  assert.deepEqual(plain(checkReply({ candidates: [{ content: { parts: [{ text: 'not json' }] } }] })), none);
   // Too long, a link or emoji, or Brazilian Portuguese.
-  assert.deepEqual(checkReply(gemini({ understood: true, reply: 'muito '.repeat(20) })), none);
-  assert.deepEqual(checkReply(gemini({ understood: true, reply: 'Vê em https://exemplo.pt' })), none);
-  assert.deepEqual(checkReply(gemini({ understood: true, reply: 'Que bom! 😀' })), none);
-  assert.deepEqual(checkReply(gemini({ understood: true, reply: 'E você, está bem?' })), none);
+  assert.deepEqual(plain(checkReply(gemini({ understood: true, reply: 'muito '.repeat(20) }))), none);
+  assert.deepEqual(plain(checkReply(gemini({ understood: true, reply: 'Vê em https://exemplo.pt' }))), none);
+  assert.deepEqual(plain(checkReply(gemini({ understood: true, reply: 'Que bom! 😀' }))), none);
+  assert.deepEqual(plain(checkReply(gemini({ understood: true, reply: 'E você, está bem?' }))), none);
   assert.deepEqual(checkReply(gemini({ understood: true, reply: 'Que bom, {nome}! Eu também.' })), { understood: true, reply: 'Que bom, {nome}! Eu também.' });
 });
 

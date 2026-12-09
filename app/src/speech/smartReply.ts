@@ -20,8 +20,11 @@ export interface SmartReplies {
   last?: { outcome: string; ms: number };
 }
 
-/** Give up after this long so a turn still answers within 2 seconds (NFR-01). */
-export const SMART_REPLY_TIMEOUT_MS = 1500;
+/**
+ * Give up after this long, and keep to the script. Test sessions showed the language model taking 1.4-1.5 seconds, so
+ * 1.5 lost most replies; Gui shows he's thinking meanwhile, and a real reply is worth the wait (NFR-01, NFR-12).
+ */
+export const SMART_REPLY_TIMEOUT_MS = 2500;
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -59,9 +62,10 @@ export class ProxySmartReplies implements SmartReplies {
         done(`HTTP ${res.status}${why ? `: ${why}` : ''}`);
         return null;
       }
-      const body = (await res.json()) as { understood?: unknown; reply?: unknown };
+      const body = (await res.json()) as { understood?: unknown; reply?: unknown; why?: unknown; thinking?: unknown };
       const ok = body.understood === true && typeof body.reply === 'string' && body.reply;
-      done(ok ? 'replied' : 'not understood');
+      const note = (x: unknown) => (typeof x === 'string' && x ? ` (${x})` : '');
+      done(ok ? `replied${note(body.thinking)}` : `not understood${note(body.why)}`);
       return ok ? withName(body.reply as string, childName) : null;
     } catch (e) {
       done(controller.signal.aborted ? 'timeout' : `failed: ${String(e)}`);
