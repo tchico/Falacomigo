@@ -65,7 +65,8 @@ export class ProxySmartReplies implements SmartReplies {
       const body = (await res.json()) as { understood?: unknown; reply?: unknown; why?: unknown; thinking?: unknown };
       const ok = body.understood === true && typeof body.reply === 'string' && body.reply;
       const note = (x: unknown) => (typeof x === 'string' && x ? ` (${x})` : '');
-      done(ok ? `replied${note(body.thinking)}` : `not understood${note(body.why)}`);
+      const thinking = typeof body.thinking === 'string' ? `, thinking ${body.thinking}` : '';
+      done(ok ? `replied${note(body.thinking)}` : `not understood${typeof body.why === 'string' ? ` (${body.why}${thinking})` : ''}`);
       return ok ? withName(body.reply as string, childName) : null;
     } catch (e) {
       done(controller.signal.aborted ? 'timeout' : `failed: ${String(e)}`);

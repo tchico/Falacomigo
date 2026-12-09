@@ -137,7 +137,7 @@ test('reply: a model that refuses to switch thinking off gets the least thinking
   assert.deepEqual(await (await handle(post(ask, 'secret', '/reply'), e, deps)).json(), { understood: true, reply: 'Que bom!', thinking: 'minimal' });
   assert.equal(sent.length, 2);
   assert.deepEqual(sent[1].thinkingConfig, { thinkingLevel: 'minimal' });
-  assert.equal(sent[1].maxOutputTokens, 1024, 'room for the thinking');
+  assert.equal(sent[1].maxOutputTokens, undefined, 'no limit while thinking');
   // The next reply goes straight to what works.
   await handle(post(ask, 'secret', '/reply'), e, deps);
   assert.equal(sent.length, 3);
@@ -155,8 +155,8 @@ test('reply: a model that refuses every thinking setting gets the plain request'
   }) as unknown as typeof fetch;
   const res = await handle(post(ask, 'secret', '/reply'), env({ GEMINI_API_KEY: 'g' }), { fetch: fetchFn, now: () => new Date('2026-12-09T10:00:00Z') });
   assert.equal(((await res.json()) as { thinking: string }).thinking, 'default');
-  assert.equal(sent.length, 3);
-  assert.equal(sent[2].maxOutputTokens, 2048);
+  assert.equal(sent.length, 4);
+  assert.equal(sent[3].maxOutputTokens, undefined);
   resetThinking();
 });
 
