@@ -161,7 +161,11 @@ interface GeminiResponse {
   candidates?: { content?: { parts?: { text?: string }[] }; finishReason?: string }[];
 }
 
-export function geminiRequest(env: Env, input: { question: string; expected: string; heard: string; age: number }): Request {
+/**
+ * `plain` leaves out turning thinking off, which some newer models refuse with a 400. It's the fallback: with thinking
+ * off the reply is quicker (NFR-01).
+ */
+export function geminiRequest(env: Env, input: { question: string; expected: string; heard: string; age: number }, plain = false): Request {
   const model = env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL;
   const harms = ['HARM_CATEGORY_HARASSMENT', 'HARM_CATEGORY_HATE_SPEECH', 'HARM_CATEGORY_SEXUALLY_EXPLICIT', 'HARM_CATEGORY_DANGEROUS_CONTENT'];
   return new Request(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
@@ -180,7 +184,7 @@ export function geminiRequest(env: Env, input: { question: string; expected: str
         temperature: 0.5,
         maxOutputTokens: 120,
         // Replies must be quick (NFR-01): no thinking time.
-        thinkingConfig: { thinkingBudget: 0 },
+        ...(plain ? {} : { thinkingConfig: { thinkingBudget: 0 } }),
       },
       safetySettings: harms.map((category) => ({ category, threshold: 'BLOCK_LOW_AND_ABOVE' })),
     }),
@@ -223,7 +227,10 @@ async function reply(request: Request, env: Env, deps: Deps): Promise<Response> 
     return json(429, { error: 'daily limit reached' });
   }
 
-  const res = await deps.fetch(geminiRequest(env, { question: question as string, expected: expected as string, heard: heard as string, age }));
-  if (!res.ok) return json(502, { error: `language model ${res.status}` });
+  const input = { question: question as string, expected: expected as string, heard: heard as string, age };
+  let res = await deps.fetch(geminiRequest(env, input));
+  if (res.status === 400) res = await deps.fetch(geminiRequest(env, input, true));
+  // Google's reason goes back to the app for test sessions ("model not found", "API key not valid"); it never holds the key.
+  if (!res.ok) return json(502, { error: `language model ${res.status}`, detail: (await res.text()).replace(/\s+/g, ' ').slice(0, 300) });
   return json(200, checkReply((await res.json()) as GeminiResponse));
 }

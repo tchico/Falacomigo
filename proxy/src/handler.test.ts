@@ -121,6 +121,29 @@ test('reply: sends only the text to Gemini, with Gui\'s instructions and strict 
   assert.ok(sent.safetySettings.every((s: { threshold: string }) => s.threshold === 'BLOCK_LOW_AND_ABOVE'));
 });
 
+test('reply: a model that refuses the thinking setting is asked again without it', async () => {
+  const sent: Record<string, unknown>[] = [];
+  const fetchFn = (async (req: Request) => {
+    const body = (await req.json()) as { generationConfig: Record<string, unknown> };
+    sent.push(body.generationConfig);
+    if (body.generationConfig.thinkingConfig) return new Response(JSON.stringify({ error: { message: 'Thinking budget is not supported' } }), { status: 400 });
+    return new Response(JSON.stringify(gemini({ understood: true, reply: 'Que bom!' })), { status: 200 });
+  }) as unknown as typeof fetch;
+  const res = await handle(post(ask, 'secret', '/reply'), env({ GEMINI_API_KEY: 'g' }), { fetch: fetchFn, now: () => new Date('2026-12-09T10:00:00Z') });
+  assert.deepEqual(await res.json(), { understood: true, reply: 'Que bom!' });
+  assert.equal(sent.length, 2);
+  assert.equal(sent[1].thinkingConfig, undefined);
+});
+
+test('reply: when the model fails, Google\'s reason comes back for the test log', async () => {
+  const fetchFn = (async () => new Response(JSON.stringify({ error: { code: 404, message: 'models/gemini-x is not found for API version v1beta' } }), { status: 404 })) as unknown as typeof fetch;
+  const res = await handle(post(ask, 'secret', '/reply'), env({ GEMINI_API_KEY: 'g' }), { fetch: fetchFn, now: () => new Date('2026-12-09T10:00:00Z') });
+  assert.equal(res.status, 502);
+  const body = (await res.json()) as { error: string; detail: string };
+  assert.equal(body.error, 'language model 404');
+  assert.match(body.detail, /is not found/);
+});
+
 test('reply: rejects bad input before calling the model', async () => {
   const { calls, deps } = azure({});
   const e = env({ GEMINI_API_KEY: 'g' });

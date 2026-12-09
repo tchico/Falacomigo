@@ -54,7 +54,9 @@ export class ProxySmartReplies implements SmartReplies {
         signal: controller.signal,
       });
       if (!res.ok) {
-        done(`HTTP ${res.status}`);
+        // The proxy passes on the language model's reason ("model not found"), for test sessions.
+        const why = await res.json().then((b: { error?: unknown; detail?: unknown }) => [b.error, b.detail].filter((x) => typeof x === 'string').join(': ')).catch(() => '');
+        done(`HTTP ${res.status}${why ? `: ${why}` : ''}`);
         return null;
       }
       const body = (await res.json()) as { understood?: unknown; reply?: unknown };
