@@ -222,6 +222,13 @@ export function SceneScreen({ unit, sceneId, beats: given, title, child, recogni
     listening.current = null;
     setMic('idle');
     setLevel(0);
+    // The microphone delivered nothing at all, not even the room: that's the tablet, not the child, so it isn't a try.
+    if (heard.levels?.chunks === 0 && !heard.offline) {
+      logEntry({ kind: 'mic-silent-turn', beat: `${beat.unitId}/${sceneId}/${beat.id}`, timing: heard.timing });
+      if (__DEV__) setDevHeard('mic: no sound at all came in (not counted as a try)');
+      say('Hmm? Outra vez!');
+      return;
+    }
     if (__DEV__) {
       const lv = heard.levels;
       const mic = lv ? ` · mic: ${lv.chunks} chunks, peak ${lv.peak.toFixed(3)}, room ${lv.noise.toFixed(3)}` : '';
