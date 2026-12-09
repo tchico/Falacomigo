@@ -164,11 +164,11 @@ interface GeminiResponse {
 /**
  * How much the model may think before replying, least first (NFR-01: replies must be quick). Some models refuse to
  * switch thinking off, or don't know a thinking level, with a 400, so the proxy tries the next and remembers which one
- * works. Thinking counts towards the output limit, and a test session had replies cut off even with 1024 tokens, so
- * the variants that think have no limit: checkReply still keeps the reply itself to 14 words.
+ * works. There's no output limit: test sessions had replies cut off at 120 tokens with thinking "off" (the model took
+ * the setting and still ran over) and at 1024 with it on. checkReply keeps Gui's reply itself to 14 words.
  */
 export const THINKING = [
-  { name: 'off', config: { thinkingConfig: { thinkingBudget: 0 }, maxOutputTokens: 120 } },
+  { name: 'off', config: { thinkingConfig: { thinkingBudget: 0 } } },
   { name: 'minimal', config: { thinkingConfig: { thinkingLevel: 'minimal' } } },
   { name: 'low', config: { thinkingConfig: { thinkingLevel: 'low' } } },
   { name: 'default', config: {} },

@@ -120,6 +120,9 @@ test('reply: sends only the text to Gemini, with Gui\'s instructions and strict 
   assert.match(sent.systemInstruction.parts[0].text, /European Portuguese/);
   assert.deepEqual(JSON.parse(sent.contents[0].parts[0].text), ask);
   assert.ok(sent.safetySettings.every((s: { threshold: string }) => s.threshold === 'BLOCK_LOW_AND_ABOVE'));
+  // Thinking off, and no output limit: a model that ran over 120 tokens anyway had every reply cut off.
+  assert.deepEqual(sent.generationConfig.thinkingConfig, { thinkingBudget: 0 });
+  assert.equal(sent.generationConfig.maxOutputTokens, undefined);
 });
 
 test('reply: a model that refuses to switch thinking off gets the least thinking it takes, remembered', async () => {
