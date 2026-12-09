@@ -26,10 +26,10 @@ enabled = true
 
 
 
-# Test-session logs (see README, step 6). Create with: npx wrangler@4 kv namespace create LOGS, then paste the id here.
-# [[kv_namespaces]]
-# binding = "LOGS"
-# id = "<your namespace id>"
+# Test-session logs (see README, step 6), created with: npx wrangler@4 kv namespace create LOGS
+[[kv_namespaces]]
+binding = "LOGS"
+id = "03ad2bc5eb9a4295b5b66f57a7d80b63"
 
 # Daily cap (NFR-06). Create with: npx wrangler@4 kv namespace create USAGE, then paste the id here.
 # [[kv_namespaces]]
