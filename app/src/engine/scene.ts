@@ -26,7 +26,7 @@ export interface PlayableBeat {
   templates: SlotTemplates | null;
   /** Every answer the beat takes, the expected one first, each with the character's reply. Empty for story beats. */
   answers: BeatAnswer[];
-  /** Off-script answers may get a smart reply (see speech/smartReply.ts). */
+  /** Off-script answers may get a smart reply (see speech/smartReply.ts): every question, unless the beat says not. */
   freeReply: boolean;
   /** Picture name from the content, e.g. "food:bread-soup-fish". */
   image?: string;
@@ -66,12 +66,15 @@ export function buildScene(unit: Unit, sceneId: string, child: ChildProfile): Pl
       answers: target
         ? [{ target, recast }, ...(b.answers ?? []).map((a) => ({ target: { accept: a.accept.map(f), keywords: [] }, recast: f(a.recast) }))]
         : [],
-      freeReply: !!b.freeReply,
+      freeReply: b.freeReply ?? isQuestion(b.say.text),
       image: b.image,
       cliffhanger: !!b.cliffhanger,
     };
   });
 }
+
+/** Whether a line ends by asking something, so the child may well answer off the script. */
+export const isQuestion = (line: string) => /\?\s*$/.test(line.trim());
 
 /** "Bom dia! / Boa tarde!" → "Bom dia!" — the first option is used as the spoken model. */
 export function firstOption(text: string): string {

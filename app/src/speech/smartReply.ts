@@ -16,6 +16,8 @@ export interface SmartReplyRequest {
 export interface SmartReplies {
   /** Gui's reply, or null when it wasn't understood, the service is off or slow, or anything failed. */
   ask(request: SmartReplyRequest, childName: string): Promise<string | null>;
+  /** How the last ask went, for test sessions: "replied", "not understood", "timeout", or an HTTP status. */
+  last?: { outcome: string; ms: number };
 }
 
 /** Give up after this long so a turn still answers within 2 seconds (NFR-01). */
@@ -37,9 +39,13 @@ export class ProxySmartReplies implements SmartReplies {
     private readonly timeoutMs = SMART_REPLY_TIMEOUT_MS,
   ) {}
 
+  last?: { outcome: string; ms: number };
+
   async ask(request: SmartReplyRequest, childName: string): Promise<string | null> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+    const t0 = Date.now();
+    const done = (outcome: string) => (this.last = { outcome, ms: Date.now() - t0 });
     try {
       const res = await this.fetchFn(this.url, {
         method: 'POST',
@@ -47,10 +53,16 @@ export class ProxySmartReplies implements SmartReplies {
         body: JSON.stringify({ ...request, heard: withoutName(request.heard, childName), question: withoutName(request.question, childName), expected: withoutName(request.expected, childName) }),
         signal: controller.signal,
       });
-      if (!res.ok) return null;
+      if (!res.ok) {
+        done(`HTTP ${res.status}`);
+        return null;
+      }
       const body = (await res.json()) as { understood?: unknown; reply?: unknown };
-      return body.understood === true && typeof body.reply === 'string' && body.reply ? withName(body.reply, childName) : null;
-    } catch {
+      const ok = body.understood === true && typeof body.reply === 'string' && body.reply;
+      done(ok ? 'replied' : 'not understood');
+      return ok ? withName(body.reply as string, childName) : null;
+    } catch (e) {
+      done(controller.signal.aborted ? 'timeout' : `failed: ${String(e)}`);
       return null;
     } finally {
       clearTimeout(timer);

@@ -41,6 +41,7 @@ export interface Beat {
    */
   answers?: { accept: string[]; recast: string }[];
   /** When the child says something real the script doesn't cover, Gui may answer with a smart reply (if Dad turned them on). */
+  /** Off-script answers may get a smart reply. On by default when the line is a question; false turns it off. */
   freeReply?: boolean;
   image?: string;
   cliffhanger?: boolean;

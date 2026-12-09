@@ -10,7 +10,7 @@ import { saidInEnglish, wordsUpTo, type Word } from '../engine/comoSeDiz';
 import { ComoSeDiz } from './ComoSeDiz';
 import { buildScene, type PlayableBeat } from '../engine/scene';
 import { fill } from '../engine/template';
-import { matchAnswer } from '../engine/match';
+import { closeness, matchAnswer } from '../engine/match';
 import { heardInstead } from '../engine/slots';
 import { withLearned, type Learned, type LearnHow } from '../engine/learned';
 import { logEntry, testSessionAudio } from '../speech/testLog';
@@ -239,7 +239,7 @@ export function SceneScreen({ unit, sceneId, beats: given, title, child, recogni
   };
 
   /** One turn for a test session's log, if Dad switched one on (speech/testLog.ts). */
-  const logTurn = (heard: RecognitionResult, r: { result: string; instead: string | null; learnedHelped: boolean; next: TurnState }) =>
+  const logTurn = (heard: RecognitionResult, r: { result: string; instead: string | null; learnedHelped: boolean; next: TurnState; smart?: { reply: string | null; outcome?: string; ms?: number } }) =>
     logEntry(
       {
         kind: 'turn',
@@ -259,6 +259,7 @@ export function SceneScreen({ unit, sceneId, beats: given, title, child, recogni
         timing: heard.timing,
         talkMode: micProfile().talkMode,
         voiceLevel: micProfile().voiceLevel ?? null,
+        smart: r.smart ?? null,
       },
       heard.audio,
     );
@@ -290,17 +291,22 @@ export function SceneScreen({ unit, sceneId, beats: given, title, child, recogni
       }
       // Something real the script doesn't cover ("Estou cansado"): Gui may answer it with a smart reply. It counts
       // as a near miss, so the phrase still gets practised; if the reply doesn't come, the script carries on.
-      if (result !== 'got-it' && beat.freeReply && smartReplies && heard.transcript.trim() && beat.modelText) {
+      // Only when it's off the script: a near miss of the phrase itself ("Chamo Ana") keeps Gui's recast, so the child
+      // hears it said right.
+      let smartLog: { reply: string | null; outcome?: string; ms?: number } | undefined;
+      const offScript = result === 'not-heard' || closeness(heard.transcript, matched.answer.target, child.age) < 0.5;
+      if (result !== 'got-it' && offScript && beat.freeReply && smartReplies && heard.transcript.trim() && beat.modelText) {
         setMic('thinking');
         const smart = await smartReplies.ask({ question: beat.line, expected: beat.modelText, heard: heard.transcript, age: child.age }, child.name);
         setMic('idle');
+        smartLog = { reply: smart, ...smartReplies.last };
         if (smart) {
           result = 'nearly';
           reply.current = smart;
         }
       }
       next = applyAttempt(turn, { result, durationMs: heard.voicedMs });
-      logTurn(heard, { result, instead: instead?.value ?? null, learnedHelped, next });
+      logTurn(heard, { result, instead: instead?.value ?? null, learnedHelped, next, smart: smartLog });
       // Taken on the third try: if the speech service keeps hearing this child this way, learn it.
       if (next.outcome === 'accepted-attempt' && beat.modelText && beat.target) onLearn?.(beat.modelText, heard.transcript, 'third-try', beat.target);
     }

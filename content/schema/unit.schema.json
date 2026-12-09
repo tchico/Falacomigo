@@ -89,7 +89,7 @@
                     }
                   }
                 },
-                "freeReply": { "type": "boolean", "description": "Off-script answers may get a smart reply from Gui (a language model through the proxy), when the parent has turned them on." },
+                "freeReply": { "type": "boolean", "description": "Off-script answers may get a smart reply from Gui (a language model through the proxy), when the parent has turned them on. On by default when the line is a question; false turns it off." },
                 "image": { "type": "string" },
                 "cliffhanger": { "type": "boolean" },
                 "unlocks": { "type": "string" },
