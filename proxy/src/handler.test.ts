@@ -198,6 +198,7 @@ test('reply: anything odd from the model comes back as not understood, saying wh
   assert.deepEqual(plain(checkReply(gemini({ understood: true, reply: 'Que bom! 😀' }))), none);
   assert.deepEqual(plain(checkReply(gemini({ understood: true, reply: 'E você, está bem?' }))), none);
   assert.deepEqual(checkReply(gemini({ understood: true, reply: 'Que bom, {nome}! Eu também.' })), { understood: true, reply: 'Que bom, {nome}! Eu também.' });
+  assert.equal(checkReply(gemini({ understood: true, reply: 'Hmm… que bom! Hum, eu também.' })).reply, 'Que bom! Eu também.');
 });
 
 test('reply: has its own daily cap', async () => {

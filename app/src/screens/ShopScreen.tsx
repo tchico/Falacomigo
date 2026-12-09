@@ -107,7 +107,7 @@ export function ShopScreen({ store, child, coins, outfit, recognizer, onCoins, o
     setTurn(next);
     if (next.done) return buy(picked);
     if (next.playModel) return say(`Ouve: ${picked.say}`);
-    return say('Hum? Outra vez!');
+    return say('Diz outra vez!');
   };
 
   const { mic, level, press, release } = useHoldToTalk(recognizer, (h) => void onHeard(h), () => void say('Segura e fala!'));

@@ -164,7 +164,7 @@ Children's voices and accents are hard for speech recognisers, and a game that s
 3. Sort into one of three results:
     - **Got it:** a close enough match. The game carries on.
     - **Nearly:** some of the key words were there. The game carries on and the character repeats it correctly (the recast).
-    - **Didn't catch it:** Gui says "Hmm? Outra vez!" ("Say it again!"). After two tries the model phrase plays, and the third attempt is accepted if the child says anything at all.
+    - **Didn't catch it:** Gui says "Diz outra vez!" ("Say it again!"). After two tries the model phrase plays, and the third attempt is accepted if the child says anything at all.
 4. English detected: the game treats it as "Como se diz…?" and gives the Portuguese.
 5. **Dad override:** in any scene, a hidden long-press lets Dad mark "I heard it" if he's nearby.
 

@@ -192,7 +192,7 @@
       "setting": "village-kitchen",
       "beats": [
         {"id": "b1", "say": {"speaker": "granny", "text": "Hoje fiz sopa, arroz de pato e bolo de laranja!", "en": "Today I made soup, duck rice and orange cake!"}, "expect": null, "image": "food:soup-cake"},
-        {"id": "b2", "say": {"speaker": "gui", "text": "Hmm! Sniff, sniff…", "en": "Mmm! Sniff, sniff…", "spoken": "Hum!"}, "expect": "P96", "recast": "Pois é! A {granny} é a melhor cozinheira!"},
+        {"id": "b2", "say": {"speaker": "gui", "text": "Olha! Sniff, sniff…", "en": "Look! Sniff, sniff…", "spoken": "Olha!"}, "expect": "P96", "recast": "Pois é! A {granny} é a melhor cozinheira!"},
         {"id": "b3", "ages": [8], "say": {"speaker": "granny", "text": "Ajudas-me a pôr a mesa?", "en": "Will you help me set the table?"}, "model": "Eu ajudo-te, {granny}!", "expect": "P94", "recast": "Obrigada! Os pratos estão ali."},
         {"id": "b4", "say": {"speaker": "granny", "text": "Pronto, sentem-se. Bom apetite! Então, que tal a comida?", "en": "There, sit down. Enjoy your meal! So, how's the food?"}, "expect": "P93", "answers": [{"accept": ["nao gosto", "nao gosto muito", "nao gosto disto"], "recast": "Não gostas? Não faz mal. Há pão e queijo também."}, {"accept": ["esta quente", "muito quente", "quente"], "recast": "Está quente? Sopra devagarinho!"}], "recast": "Delicioso? Ai, que bom!"},
         {"id": "b5", "say": {"speaker": "granny", "text": "Toma, mais uma fatia de bolo.", "en": "Here, another slice of cake."}, "model": "Obrigado, {granny}!", "expect": "P92", "image": "food:cake", "recast": "De nada, meu amor!"},
@@ -221,7 +221,7 @@
   ],
   "missions": [
     {"id": "M1", "day": 1, "card": {"text": "Liga à {granny} e diz «Que saudades!»", "en": "Call Granny and say \"I missed you!\"", "image": "m1-call.png"}, "say": {"6": "Olá, {granny}! Que saudades!", "8": "Olá, {granny}! Tive muitas saudades tuas."}, "targets": {"6": ["P87", "P88"], "8": ["P87", "P89"]}, "when": "Next call with Granny"},
-    {"id": "M2", "day": 2, "card": {"text": "Ao jantar, diz que a comida está deliciosa", "en": "At dinner, say the food is delicious", "image": "m2-dinner.png"}, "say": {"6": "Está delicioso!", "8": "Hmm, que cheirinho bom! Está delicioso!"}, "targets": {"6": ["P93"], "8": ["P96", "P93"]}, "when": "At dinner"},
+    {"id": "M2", "day": 2, "card": {"text": "Ao jantar, diz que a comida está deliciosa", "en": "At dinner, say the food is delicious", "image": "m2-dinner.png"}, "say": {"6": "Está delicioso!", "8": "Que cheirinho bom! Está delicioso!"}, "targets": {"6": ["P93"], "8": ["P96", "P93"]}, "when": "At dinner"},
     {"id": "M3", "day": 3, "card": {"text": "Pede ao pai para ir lá fora, em português", "en": "Ask Dad to go outside, in Portuguese", "image": "m3-outside.png"}, "say": {"6": "Pai, posso ir lá fora?", "8": "Pai, posso ir lá fora brincar?"}, "targets": {"6": ["P90"], "8": ["P90"]}, "when": "Any time"},
     {"id": "M4", "day": 4, "card": {"text": "Ajuda o pai a pôr a mesa", "en": "Help Dad set the table", "image": "m4-table.png"}, "say": {"6": "Obrigado, pai!", "8": "Pai, eu ajudo-te!"}, "targets": {"6": ["P92"], "8": ["P94"]}, "when": "Before a meal"},
     {"id": "M5", "day": 5, "card": {"text": "À hora de deitar, pede uma história", "en": "At bedtime, ask for a story", "image": "m5-story.png"}, "say": {"6": "Pai, conta-me uma história!", "8": "Pai, conta-me uma história! Como era quando eras pequeno?"}, "targets": {"6": ["P97"], "8": ["P97", "P98"]}, "when": "At bedtime"},

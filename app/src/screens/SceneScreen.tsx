@@ -226,7 +226,7 @@ export function SceneScreen({ unit, sceneId, beats: given, title, child, recogni
     if (heard.levels?.chunks === 0 && !heard.offline) {
       logEntry({ kind: 'mic-silent-turn', beat: `${beat.unitId}/${sceneId}/${beat.id}`, timing: heard.timing });
       if (__DEV__) setDevHeard('mic: no sound at all came in (not counted as a try)');
-      say('Hmm? Outra vez!');
+      say('Diz outra vez!');
       return;
     }
     if (__DEV__) {
@@ -336,7 +336,7 @@ export function SceneScreen({ unit, sceneId, beats: given, title, child, recogni
       setFeedback(`Ouve: ${beat.modelText}`);
       await talk('gui', 'Ouve!');
       await playModel();
-    } else say('Hmm? Outra vez!');
+    } else say('Diz outra vez!');
   };
 
   const override = () => {

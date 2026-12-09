@@ -191,13 +191,13 @@
       "setting": "porto-ribeira",
       "beats": [
         {"id": "b1", "say": {"speaker": "gui", "text": "Chegámos ao Porto! Olha as casas coloridas e o rio Douro!", "en": "We've reached Porto! Look at the colourful houses and the river Douro!"}, "expect": null},
-        {"id": "b2", "say": {"speaker": "gui", "text": "Agora vou ver o mapa… Hmm… Ai, não! O mapa não está aqui!", "en": "Now let me look at the map… Hmm… Oh no! The map isn't here!"}, "expect": null},
+        {"id": "b2", "say": {"speaker": "gui", "text": "Agora vou ver o mapa… Ai, não! O mapa não está aqui!", "en": "Now let me look at the map… Oh no! The map isn't here!"}, "expect": null},
         {"id": "b3", "say": {"speaker": "gui", "text": "O meu mapa! Pergunta a toda a gente!", "en": "My map! Ask everyone!"}, "model": "Onde está o mapa?", "expect": "P44", "recast": "Onde está o mapa? Pois é, onde está?"},
         {"id": "b4", "ages": [8], "say": {"speaker": "rita", "text": "Olá! Sou eu, a Rita, da praia! O que aconteceu?", "en": "Hello! It's me, Rita, from the beach! What happened?"}, "expect": "P45", "recast": "Perderam o mapa? Que chatice!"},
         {"id": "b4y", "ages": [6], "say": {"speaker": "rita", "text": "Olá! Sou eu, a Rita, da praia! Perderam o mapa? Que chatice!", "en": "Hello! It's me, Rita, from the beach! You've lost the map? What a pain!"}, "expect": null},
         {"id": "b5", "say": {"speaker": "rita", "text": "Eu moro aqui. Conheço o Porto muito bem!", "en": "I live here. I know Porto really well!"}, "model": "Ajudas-me?", "expect": "P46", "recast": "Claro que te ajudo! Vamos procurar!"},
         {"id": "b6", "say": {"speaker": "rita", "text": "Olha! Ali, na esplanada. Vês um papel? Onde está?", "en": "Look! Over there, at the café tables. Can you see a piece of paper? Where is it?"}, "expect": "P49", "image": "where:map-under-chair", "recast": "Debaixo da cadeira! Ah… não é o mapa, é só um guardanapo."},
-        {"id": "b7", "say": {"speaker": "gui", "text": "Hmm… se calhar o vento levou o mapa para o rio…", "en": "Hmm… maybe the wind blew the map to the river…"}, "expect": null, "cliffhanger": true}
+        {"id": "b7", "say": {"speaker": "gui", "text": "Se calhar o vento levou o mapa para o rio…", "en": "Maybe the wind blew the map to the river…"}, "expect": null, "cliffhanger": true}
       ]
     },
     {
@@ -207,7 +207,7 @@
       "setting": "porto-river",
       "beats": [
         {"id": "b1", "say": {"speaker": "manel", "text": "Bom dia, meninos! Eu sou o Manel, pescador aqui na Ribeira.", "en": "Good morning, children! I'm Manel, a fisherman here on the Ribeira."}, "expect": null},
-        {"id": "b2", "say": {"speaker": "manel", "text": "Precisam de alguma coisa?", "en": "Do you need anything?"}, "model": "Onde está o mapa?", "expect": "P44", "recast": "O mapa? Hmm… vi um papel no meu barco!"},
+        {"id": "b2", "say": {"speaker": "manel", "text": "Precisam de alguma coisa?", "en": "Do you need anything?"}, "model": "Onde está o mapa?", "expect": "P44", "recast": "O mapa? Vi um papel no meu barco!"},
         {"id": "b3", "say": {"speaker": "manel", "text": "Olha para o meu barco. Vês o papel? Onde está?", "en": "Look at my boat. Can you see the paper? Where is it?"}, "expect": "P50", "image": "where:map-on-boat", "recast": "Em cima do barco! Ah… não, é a minha lista de compras."},
         {"id": "b4", "ages": [8], "say": {"speaker": "manel", "text": "E aqui no cesto do peixe? Onde está o papel?", "en": "And here in the fish basket? Where's the paper?"}, "expect": "P51", "image": "where:map-in-basket", "recast": "Dentro do cesto! Ui… não, é um jornal velho. Cheira a peixe!"},
         {"id": "b5", "say": {"speaker": "manel", "text": "Então, onde está o mapa do Gui?", "en": "So where's Gui's map?"}, "model": "Não sei.", "expect": "P53", "answers": [{"accept": ["esta ali", "ali", "olha ali", "esta la", "la"], "recast": "Ali? Vamos ver!"}], "recast": "Também não sei. Vamos procurar mais!"},
