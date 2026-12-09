@@ -173,6 +173,8 @@ export interface GuiLines {
   session: { aimMinutes: number; listenBack: string; more: string; moreEn: string; moreButton: string; sleepy: string; sleepyEn: string; bye: string };
   album: { title: string; titleEn: string; button: string; newPostcard: string; newPostcardEn: string; newStop: string; newStopEn: string; soon: string; locked: string };
   truque: { title: string; go: string };
+  /** Inside a spoken turn: asking again, and back to the phrase after a smart reply ({model} is the phrase). */
+  turn: { again: string; nowSay: string; nowSayEn: string };
   comoSeDiz: { button: string; ask: string; askEn: string; answer: string; yourTurn: string; praise: string; again: string; unknown: string; unknownEn: string; back: string };
 }
 

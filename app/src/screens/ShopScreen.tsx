@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Tap } from '../ui/Tap';
 import { Lean } from '../ui/Thinking';
-import { shop } from '../content';
+import { guiLines, shop } from '../content';
 import type { ChildProfile, ShopItem } from '../content/types';
 import { matchAttempt } from '../engine/match';
 import { applyAttempt, applyOfflineAttempt, newTurn, type TurnState } from '../engine/turn';
@@ -107,7 +107,7 @@ export function ShopScreen({ store, child, coins, outfit, recognizer, onCoins, o
     setTurn(next);
     if (next.done) return buy(picked);
     if (next.playModel) return say(`Ouve: ${picked.say}`);
-    return say('Diz outra vez!');
+    return say(guiLines.turn.again);
   };
 
   const { mic, level, press, release } = useHoldToTalk(recognizer, (h) => void onHeard(h), () => void say('Segura e fala!'));

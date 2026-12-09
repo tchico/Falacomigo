@@ -126,6 +126,8 @@ export function SceneScreen({ unit, sceneId, beats: given, title, child, recogni
   const words = useMemo(() => wordsUpTo(units, unit.id), [unit.id]);
   /** What was heard on each try of this beat, to find a word the child is stuck on. */
   const tries = useRef<string[]>([]);
+  /** Smart replies in this beat: after two, it's back to the script, so a turn can't go on forever. */
+  const smartReplied = useRef(0);
   /** Help with that word ("Truque!"), when it's showing. */
   const [truque, setTruque] = useState<WordHelp | null>(null);
 
@@ -176,6 +178,7 @@ export function SceneScreen({ unit, sceneId, beats: given, title, child, recogni
     setTurn(newTurn());
     reply.current = null;
     tries.current = [];
+    smartReplied.current = 0;
     if (index + 1 >= beats.length) onFinished();
     else setIndex(index + 1);
   };
@@ -226,7 +229,7 @@ export function SceneScreen({ unit, sceneId, beats: given, title, child, recogni
     if (heard.levels?.chunks === 0 && !heard.offline) {
       logEntry({ kind: 'mic-silent-turn', beat: `${beat.unitId}/${sceneId}/${beat.id}`, timing: heard.timing });
       if (__DEV__) setDevHeard('mic: no sound at all came in (not counted as a try)');
-      say('Diz outra vez!');
+      say(guiLines.turn.again);
       return;
     }
     if (__DEV__) {
@@ -302,14 +305,20 @@ export function SceneScreen({ unit, sceneId, beats: given, title, child, recogni
       // hears it said right.
       let smartLog: { reply: string | null; outcome?: string; ms?: number } | undefined;
       const offScript = result === 'not-heard' || closeness(heard.transcript, matched.answer.target, child.age) < 0.5;
-      if (result !== 'got-it' && offScript && beat.freeReply && smartReplies && heard.transcript.trim() && beat.modelText) {
+      if (result !== 'got-it' && offScript && beat.freeReply && smartReplies && smartReplied.current < 2 && heard.transcript.trim() && beat.modelText) {
         setMic('thinking');
         const smart = await smartReplies.ask({ question: beat.line, expected: beat.modelText, heard: heard.transcript, age: child.age }, child.name);
         setMic('idle');
         smartLog = { reply: smart, ...smartReplies.last };
         if (smart) {
-          result = 'nearly';
-          reply.current = smart;
+          // Gui answers what they said, then it's back to the phrase: a smart reply never skips the practice, and it
+          // isn't a try either, since they said something real.
+          smartReplied.current++;
+          logTurn(heard, { result: 'smart', instead: null, learnedHelped: false, next: turn, smart: smartLog });
+          setFeedback(smart);
+          await talk(beat.speaker, smart);
+          say(guiLines.turn.nowSay.replace('{model}', beat.modelText));
+          return;
         }
       }
       next = applyAttempt(turn, { result, durationMs: heard.voicedMs });
@@ -336,7 +345,7 @@ export function SceneScreen({ unit, sceneId, beats: given, title, child, recogni
       setFeedback(`Ouve: ${beat.modelText}`);
       await talk('gui', 'Ouve!');
       await playModel();
-    } else say('Diz outra vez!');
+    } else say(guiLines.turn.again);
   };
 
   const override = () => {

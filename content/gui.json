@@ -42,6 +42,11 @@
     "title": "Truque!",
     "go": "Agora tu! ▶"
   },
+  "turn": {
+    "again": "Diz outra vez!",
+    "nowSay": "E agora, diz: {model}",
+    "nowSayEn": "And now, say: {model}"
+  },
   "family": {
     "say": "Esta frase é do pai! Diz comigo.",
     "sayEn": "This phrase is from Dad! Say it with me.",
