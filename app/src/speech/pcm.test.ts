@@ -50,14 +50,22 @@ test('endpointer: a steady noisy room is not voice, and the fixed level still is
 
 test('endpointer: near-silence never counts as voice, however quiet the room', () => {
   const e = new Endpointer();
-  e.push(0.0001, 100);
-  e.push(0.002, 100);
+  e.push(0.00005, 100);
+  e.push(0.0004, 100);
   assert.equal(e.voicedMs, 0);
 });
 
-test('louder: turns a quiet recording up, at most 8 times, and leaves a loud one alone', () => {
+test('endpointer: hears a real iPad test session, a sentence at 0.001-0.0024 in a room at 0.0001', () => {
+  // The 100 ms levels of "Este é o meu pai." from a test session (Expo Go, iOS 17.3), which was heard as nothing.
+  const levels = [0.00008, 0.00011, 0.00022, 0.00091, 0.00054, 0.00211, 0.00128, 0.00242, 0.00024, 0.0009, 0.00092, 0.00026, 0.00012];
+  const e = new Endpointer();
+  for (const l of levels) e.push(l, 100);
+  assert.equal(e.voicedMs, 700);
+});
+
+test('louder: turns a quiet recording up, at most 32 times, and leaves a loud one alone', () => {
   const quiet = louder([new Int16Array([100, -200]), new Int16Array([50])]);
-  assert.deepEqual([...quiet[0], ...quiet[1]], [800, -1600, 400]);
+  assert.deepEqual([...quiet[0], ...quiet[1]], [3200, -6400, 1600]);
   const mid = louder([new Int16Array([4000, -2000])]);
   assert.equal(Math.max(...mid[0].map(Math.abs)), 16384);
   const loud = [new Int16Array([20000, -30000])];

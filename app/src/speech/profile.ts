@@ -50,5 +50,5 @@ export function calibrate(takes: { voice: number; noise: number }[]): number | n
   if (ok.length < CALIBRATION_TAKES) return null;
   const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
   const level = Math.max(0.4 * median(ok.map((t) => t.voice)), 2.5 * median(ok.map((t) => t.noise)));
-  return Math.min(0.02, Math.max(0.003, Math.round(level * 10000) / 10000));
+  return Math.min(0.02, Math.max(0.0005, Math.round(level * 100000) / 100000));
 }

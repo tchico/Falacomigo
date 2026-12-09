@@ -14,7 +14,8 @@ test('calibration: a noisy room keeps the level above the noise', () => {
 
 test('calibration: never deafer than the default, never below the floor', () => {
   assert.equal(calibrate([1, 2, 3].map(() => ({ voice: 0.2, noise: 0.001 }))), 0.02);
-  assert.equal(calibrate([1, 2, 3].map(() => ({ voice: 0.002, noise: 0.0001 }))), 0.003);
+  assert.equal(calibrate([1, 2, 3].map(() => ({ voice: 0.002, noise: 0.0001 }))), 0.0008);
+  assert.equal(calibrate([1, 2, 3].map(() => ({ voice: 0.0002, noise: 0.00001 }))), 0.0005);
 });
 
 test('calibration: needs three takes with voice in them', () => {

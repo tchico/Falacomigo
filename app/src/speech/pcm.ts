@@ -31,7 +31,8 @@ export interface EndpointerOptions {
   maxMs: number;
 }
 
-export const DEFAULT_ENDPOINTER: EndpointerOptions = { voiceLevel: 0.02, aboveNoise: 4, minVoiceLevel: 0.003, silenceMs: 1_200, maxMs: MAX_LISTEN_MS };
+// minVoiceLevel: a test session on an iPad (Expo Go, iOS 17) had a child's whole sentence at 0.001-0.0024, in a room at 0.0001.
+export const DEFAULT_ENDPOINTER: EndpointerOptions = { voiceLevel: 0.02, aboveNoise: 4, minVoiceLevel: 0.0005, silenceMs: 1_200, maxMs: MAX_LISTEN_MS };
 
 /**
  * Decides when to stop listening: after the maximum time, or after a pause once some voice has been heard.
@@ -79,7 +80,7 @@ export class Endpointer {
 
 /** The loudest a quiet recording is turned up to, and the most it's turned up by. */
 const TARGET_PEAK = 0.5 * 32767;
-const MAX_GAIN = 8;
+const MAX_GAIN = 32;
 
 /**
  * Turns a quiet recording up before it's sent or played back, so the iPad's unboosted microphone
