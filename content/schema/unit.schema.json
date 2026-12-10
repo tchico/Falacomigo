@@ -24,8 +24,24 @@
           "name": { "type": "string" },
           "role": { "type": "string" },
           "roleEn": { "type": "string" },
-          "emoji": { "type": "string", "description": "Stand-in picture until there's an illustration." },
-          "color": { "type": "string" }
+          "emoji": { "type": "string", "description": "Stand-in picture, used where there's no drawing." },
+          "color": { "type": "string" },
+          "look": {
+            "type": "object",
+            "description": "How they're drawn (app/src/ui/drawings/people.tsx).",
+            "additionalProperties": false,
+            "properties": {
+              "skin": { "type": "string" },
+              "hair": { "enum": ["short", "long", "bun", "ponytail", "curly", "bald", "spiky"] },
+              "hairColor": { "type": "string" },
+              "outfit": { "type": "string" },
+              "hat": { "enum": ["chef", "cap", "grad", "beanie"] },
+              "beard": { "type": "boolean" },
+              "glasses": { "type": "boolean" },
+              "coat": { "type": "boolean", "description": "A doctor's white coat and stethoscope." },
+              "child": { "type": "boolean" }
+            }
+          }
         }
       }
     },
@@ -89,7 +105,7 @@
                     }
                   }
                 },
-                "freeReply": { "type": "boolean", "description": "Off-script answers may get a smart reply from Gui (a language model through the proxy), when the parent has turned them on." },
+                "freeReply": { "type": "boolean", "description": "Off-script answers may get a smart reply from Gui (a language model through the proxy), when the parent has turned them on. On by default when the line is a question; false turns it off." },
                 "image": { "type": "string" },
                 "cliffhanger": { "type": "boolean" },
                 "unlocks": { "type": "string" },

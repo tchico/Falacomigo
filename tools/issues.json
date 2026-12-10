@@ -818,7 +818,7 @@
     {
       "id": "NFR-05",
       "title": "NFR-05 · Privacy: Audio isn't kept by the speech service or the proxy. No accounts, ads, tracking or in-a…",
-      "body": "**NFR-05** · Privacy · Priority: **Must**\n\n> Audio isn't kept by the speech service or the proxy. No accounts, ads, tracking or in-app purchases. Meets GDPR for children's data.\n\n### Done when\n- [ ] The requirement above works on a tablet in landscape\n- [ ] Engine logic (if any) has tests in `app/src/**/*.test.ts`\n- [ ] `npm test` and `npm run typecheck` pass in `app/`\n\nSpec: [docs/design.md](../blob/main/docs/design.md) · requirement NFR-05",
+      "body": "**NFR-05** · Privacy · Priority: **Must**\n\n> Audio isn't kept by the speech service or the proxy. No accounts, ads, tracking or in-app purchases. Meets GDPR for children's data. The one exception is a test session Dad switches on in the parent zone for one session: its turns, and their audio if he ticks it, are kept in his own proxy's store for 14 days to improve recognition, then deleted.\n\n### Done when\n- [ ] The requirement above works on a tablet in landscape\n- [ ] Engine logic (if any) has tests in `app/src/**/*.test.ts`\n- [ ] `npm test` and `npm run typecheck` pass in `app/`\n\nSpec: [docs/design.md](../blob/main/docs/design.md) · requirement NFR-05",
       "labels": [
         "requirement",
         "non-functional",

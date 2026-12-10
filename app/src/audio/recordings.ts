@@ -24,7 +24,7 @@ export async function saveRecording(key: string, fromUri: string): Promise<void>
   const dest = fileFor(key);
   new Directory(dest.parentDirectory.uri).create({ intermediates: true, idempotent: true });
   if (dest.exists) dest.delete();
-  new File(fromUri).move(dest);
+  await new File(fromUri).move(dest);
 }
 
 export async function deleteRecording(key: string): Promise<void> {

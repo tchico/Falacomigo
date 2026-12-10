@@ -42,6 +42,16 @@
     "title": "Truque!",
     "go": "Agora tu! ▶"
   },
+  "practice": {
+    "title": "Treino",
+    "intro": "Agora, um treino rápido! Vamos repetir tudo!",
+    "introEn": "Now a quick practice! Let's say it all again!"
+  },
+  "turn": {
+    "again": "Diz outra vez!",
+    "nowSay": "E agora, diz: {model}",
+    "nowSayEn": "And now, say: {model}"
+  },
   "family": {
     "say": "Esta frase é do pai! Diz comigo.",
     "sayEn": "This phrase is from Dad! Say it with me.",

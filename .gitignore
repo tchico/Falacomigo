@@ -3,3 +3,6 @@ node_modules/
 *.log
 .env
 .env*.local
+
+# Test sessions fetched from the speech proxy: children's words and voices, never committed (NFR-05).
+test-logs/

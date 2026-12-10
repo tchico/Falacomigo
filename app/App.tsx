@@ -8,6 +8,8 @@ import type { PhraseProgress } from './src/engine/ladder';
 import { greeting, localDay, nextMission, nextScene } from './src/engine/episode';
 import { buildAlbum, type AlbumStop, type Postcard } from './src/engine/album';
 import { isSleepy } from './src/engine/session';
+import { buildPractice } from './src/engine/practice';
+import { Gallery } from './src/ui/drawings/Gallery';
 import { buildWarmup } from './src/engine/warmup';
 import { defaultSettings, readSettings, settingsKey, type ChildSettings } from './src/settings/childSettings';
 import type { PlayableBeat } from './src/engine/scene';
@@ -17,6 +19,10 @@ import { StubRecognizer } from './src/speech/stub';
 import { saveTiming, withTimingLog } from './src/speech/timing';
 import { openStore } from './src/store/open';
 import { initVoice, setVoiceVolume, stop as stopVoice } from './src/audio/voice';
+import { calibrationKey, parseCalibration, setMicProfile } from './src/speech/profile';
+import { learn, learnedKey, parseLearned, type Learned, type LearnHow } from './src/engine/learned';
+import { endTestSession, LAST_TEST_SESSION_KEY, parseSwitch, startTestSession, TEST_SESSION_KEY } from './src/speech/testLog';
+import type { MatchTarget } from './src/engine/match';
 import { pauseMusic, playMusic, setMusicVolume } from './src/audio/music';
 import { initRecordings } from './src/audio/recordings';
 import { SMART_REPLIES, toChildProfile, type Store, type StoredProfile } from './src/store/store';
@@ -45,6 +51,7 @@ type Screen =
   | { name: 'welcome'; text: string; unitId: string; sceneId: string; album: AlbumStop[] }
   | { name: 'warmup'; unitId: string; sceneId: string; beats: PlayableBeat[] }
   | { name: 'scene'; unitId: string; sceneId: string }
+  | { name: 'practice'; unitId: string; sceneId: string; beats: PlayableBeat[]; next: Screen }
   | { name: 'mission'; unitId: string; mission: Mission; rowId: number }
   | { name: 'done'; sleepy: boolean }
   | { name: 'album'; album: AlbumStop[]; back: Screen }
@@ -58,7 +65,15 @@ const MUSIC_SCREENS: Screen['name'][] = ['welcome', 'album', 'done'];
 /** The postcard an episode just added (FR-21), shown when it ends. */
 type NewPostcard = { card: Postcard; stamp: string; newStop: boolean };
 
+/** Development only: every drawing on one page, at ?gallery in the browser. */
+const showGallery = __DEV__ && Platform.OS === 'web' && typeof window !== 'undefined' && window.location.search.includes('gallery');
+
 export default function App() {
+  if (showGallery) return <Gallery />;
+  return <Game />;
+}
+
+function Game() {
   const storeRef = useRef<Store | null>(null);
   // Each answer's wait is logged for the parent zone (NFR-01). The developer stub has nothing to time.
   const recognizer = useMemo(() => {
@@ -127,6 +142,16 @@ export default function App() {
   const musicOn = !!child && MUSIC_SCREENS.includes(screen.name);
   useEffect(() => (musicOn ? playMusic() : pauseMusic()), [musicOn]);
 
+  /** What the speech service hears when this child says phrases right (engine/learned.ts). */
+  const [learned, setLearned] = useState<Learned>({});
+  const onLearn = (say: string, transcript: string, how: LearnHow, target: MatchTarget) => {
+    if (!store || !child) return;
+    const next = learn(learned, say, transcript, how, target, child.age);
+    if (next === learned) return;
+    setLearned(next);
+    store.setSetting(learnedKey(child.id), JSON.stringify(next)).catch((e) => console.error('Could not save what was learned', e));
+  };
+
   const pick = async (p: StoredProfile) => {
     if (!store) return;
     const c = toChildProfile(p);
@@ -140,6 +165,22 @@ export default function App() {
     ]);
     const chosen = readSettings(saved, c.age, guiLines.session.aimMinutes);
     setSettings(chosen);
+    // Their talk button and, once calibrated, their own voice level on this tablet.
+    const calibrated = parseCalibration(await store.getSetting(calibrationKey(c.id)));
+    setMicProfile({ talkMode: chosen.talkMode, voiceLevel: calibrated?.voiceLevel });
+    const known = parseLearned(await store.getSetting(learnedKey(c.id)));
+    setLearned(known);
+    // A test session Dad switched on: this session's turns go to his proxy's log (speech/testLog.ts).
+    const test = parseSwitch(await store.getSetting(TEST_SESSION_KEY));
+    if (test.armed) {
+      // Only this one session: the switch goes off now, even if the app is closed before the end.
+      await store.setSetting(TEST_SESSION_KEY, JSON.stringify({ armed: false, audio: test.audio }));
+      startTestSession({
+        childName: c.name,
+        audio: test.audio,
+        meta: { platform: Platform.OS, os: String(Platform.Version), age: c.age, talkMode: chosen.talkMode, listenBack: chosen.listenBack, voiceLevel: calibrated?.voiceLevel ?? null, learnedPhrases: Object.keys(known).length },
+      });
+    }
     // Each child's own volumes (NFR-10).
     setVoiceVolume(chosen.voiceVolume);
     setMusicVolume(chosen.musicVolume);
@@ -159,8 +200,11 @@ export default function App() {
     if (!store) return;
     const reached = await Promise.all(pair.map(async (p) => getUnit(nextScene(units, await store.scenesPlayed(p.id)).unitId).unit));
     // Loud enough for whichever of them needs it louder (NFR-10).
-    const vols = await Promise.all(pair.map(async (p) => readSettings(await store.getSetting(settingsKey(p.id)), p.age, guiLines.session.aimMinutes).voiceVolume));
-    setVoiceVolume(Math.max(...vols));
+    const both = await Promise.all(pair.map(async (p) => readSettings(await store.getSetting(settingsKey(p.id)), p.age, guiLines.session.aimMinutes)));
+    setVoiceVolume(Math.max(...both.map((s) => s.voiceVolume)));
+    // Tapping if either of them taps, and listening for the quieter voice.
+    const levels = (await Promise.all(pair.map(async (p) => parseCalibration(await store.getSetting(calibrationKey(p.id)))?.voiceLevel))).filter((v): v is number => !!v);
+    setMicProfile({ talkMode: both.some((s) => s.talkMode === 'tap') ? 'tap' : 'hold', voiceLevel: levels.length === 2 ? Math.min(...levels) : undefined });
     setScreen({ name: 'together', pair, reachedUnit: Math.min(...reached) });
   };
 
@@ -210,7 +254,10 @@ export default function App() {
     const given = await store.missionsGiven(child.id, unitId);
     const mission = nextMission(unit, given.map((m) => m.missionId), child.age, practised.current);
     const row = await store.createMission(child.id, unitId, mission.id);
-    setScreen({ name: 'mission', unitId, mission, rowId: row.id });
+    const missionScreen: Screen = { name: 'mission', unitId, mission, rowId: row.id };
+    // Treino first: the scene's phrases again, quick-fire, before the mission.
+    const treino = buildPractice(units, unit, sceneId, child, progress, localDay(), { line: guiLines.practice.intro, en: guiLines.practice.introEn });
+    setScreen(treino.length ? { name: 'practice', unitId, sceneId, beats: treino, next: missionScreen } : missionScreen);
   };
 
   const doneScreen = (): Screen => ({ name: 'done', sleepy: isSleepy(sessionStart.current, Date.now(), settings.sessionMinutes) });
@@ -224,8 +271,14 @@ export default function App() {
 
   const backToStart = async () => {
     void stopVoice();
+    // A test session ends with the session, and the switch goes off again.
+    void endTestSession('back to start').then(async (summary) => {
+      if (!summary || !store) return;
+      await store.setSetting(LAST_TEST_SESSION_KEY, JSON.stringify(summary));
+    });
     pauseMusic();
     setVoiceVolume(1);
+    setMicProfile({ talkMode: 'hold' });
     setChild(null);
     setScreen({ name: 'pick' });
     if (store) await refreshProfiles(store);
@@ -314,6 +367,30 @@ export default function App() {
           settings={settings}
           wear={wear}
           smartReplies={smartOn ? smartReplies : null}
+          learned={learned}
+          onLearn={onLearn}
+        />
+      )}
+
+      {screen.name === 'practice' && child && (
+        <SceneScreen
+          key={`${child.id}/treino/${screen.sceneId}`}
+          unit={getUnit(screen.unitId)}
+          sceneId={screen.sceneId}
+          beats={screen.beats}
+          title={guiLines.practice.title}
+          child={child}
+          recognizer={recognizer}
+          progress={progress}
+          onTurn={onTurn('treino')}
+          onFinished={() => setScreen(screen.next)}
+          onExit={() => void backToStart()}
+          onWordLearned={onWordLearned}
+          settings={settings}
+          wear={wear}
+          smartReplies={null}
+          learned={learned}
+          onLearn={onLearn}
         />
       )}
 
@@ -332,6 +409,8 @@ export default function App() {
           settings={settings}
           wear={wear}
           smartReplies={smartOn ? smartReplies : null}
+          learned={learned}
+          onLearn={onLearn}
         />
       )}
 

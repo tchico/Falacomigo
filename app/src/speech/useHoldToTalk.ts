@@ -3,7 +3,8 @@ import { useRef, useState } from 'react';
 import { stop } from '../audio/voice';
 import type { Listening, RecognitionRequest, RecognitionResult, SpeechRecognizer } from './types';
 
-export type MicState = 'idle' | 'listening' | 'thinking';
+/** "starting": pressed, but the microphone isn't delivering sound yet. */
+export type MicState = 'idle' | 'starting' | 'listening' | 'thinking';
 
 export function useHoldToTalk(
   recognizer: SpeechRecognizer,
@@ -24,9 +25,10 @@ export function useHoldToTalk(
     if (!holding.current) return onTap();
     const l = recognizer.listen(request, setLevel);
     listening.current = l;
-    setMic('listening');
+    setMic('starting');
+    void l.started.then(() => setMic((m) => (m === 'starting' ? 'listening' : m)));
     // Thinking from the moment listening stops, whether the child let go or paused (NFR-12).
-    void l.ended.then(() => setMic((m) => (m === 'listening' ? 'thinking' : m)));
+    void l.ended.then(() => setMic((m) => (m === 'listening' || m === 'starting' ? 'thinking' : m)));
     let heard: RecognitionResult | null;
     try {
       heard = await l.result;

@@ -44,7 +44,7 @@ test('timing: the wrapped recogniser logs each answer it waited for', async () =
     name: 'fake',
     listen: () => {
       const result = Promise.resolve(results.shift()!);
-      return { result, release: () => {}, ended: Promise.resolve() };
+      return { result, release: () => {}, ended: Promise.resolve(), started: Promise.resolve() };
     },
   };
   const logged: SpeechTiming[] = [];

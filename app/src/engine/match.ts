@@ -43,6 +43,7 @@ const NUMBERS = new Set(
   'zero dois duas tres quatro cinco seis sete oito nove dez onze doze treze catorze quatorze quinze dezasseis dezassete dezoito dezanove vinte trinta quarenta cinquenta sessenta setenta oitenta noventa cem cento duzentos trezentos mil'.split(' '),
 );
 const isNumber = (word: string) => NUMBERS.has(word) || /^\d+$/.test(word);
+export const isNumberWord = isNumber;
 
 /** Whether a spoken word is the target word. Numbers carry the meaning, so they must be exact. */
 function sameWord(target: string, heard: string, age: AgeBand): boolean {
@@ -149,6 +150,11 @@ export function missedWords(phrase: string, transcript: string, age: AgeBand): s
   const heard = tokens(transcript);
   if (!heard.length) return [];
   return align(tokens(phrase), heard, age).misses;
+}
+
+/** How much of the phrase was heard, 0..1: the best share of an accepted version's words, in order. */
+export function closeness(transcript: string, target: MatchTarget, age: AgeBand): number {
+  return judge(tokens(transcript), target, age).coverage;
 }
 
 export function matchAttempt(transcript: string, target: MatchTarget, age: AgeBand): MatchResult {

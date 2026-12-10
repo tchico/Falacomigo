@@ -51,6 +51,7 @@ export function buildWarmup(units: Unit[], progress: Record<string, PhraseProgre
     ownModel: false,
     target: null,
     recast: null,
+    templates: null,
     answers: [],
     freeReply: false,
     cliffhanger: false,

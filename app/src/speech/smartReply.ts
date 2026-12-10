@@ -16,10 +16,15 @@ export interface SmartReplyRequest {
 export interface SmartReplies {
   /** Gui's reply, or null when it wasn't understood, the service is off or slow, or anything failed. */
   ask(request: SmartReplyRequest, childName: string): Promise<string | null>;
+  /** How the last ask went, for test sessions: "replied", "not understood", "timeout", or an HTTP status. */
+  last?: { outcome: string; ms: number };
 }
 
-/** Give up after this long so a turn still answers within 2 seconds (NFR-01). */
-export const SMART_REPLY_TIMEOUT_MS = 1500;
+/**
+ * Give up after this long, and keep to the script. Test sessions showed the language model taking 1.4-1.5 seconds, so
+ * 1.5 lost most replies; Gui shows he's thinking meanwhile, and a real reply is worth the wait (NFR-01, NFR-12).
+ */
+export const SMART_REPLY_TIMEOUT_MS = 2500;
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -37,9 +42,13 @@ export class ProxySmartReplies implements SmartReplies {
     private readonly timeoutMs = SMART_REPLY_TIMEOUT_MS,
   ) {}
 
+  last?: { outcome: string; ms: number };
+
   async ask(request: SmartReplyRequest, childName: string): Promise<string | null> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+    const t0 = Date.now();
+    const done = (outcome: string) => (this.last = { outcome, ms: Date.now() - t0 });
     try {
       const res = await this.fetchFn(this.url, {
         method: 'POST',
@@ -47,10 +56,20 @@ export class ProxySmartReplies implements SmartReplies {
         body: JSON.stringify({ ...request, heard: withoutName(request.heard, childName), question: withoutName(request.question, childName), expected: withoutName(request.expected, childName) }),
         signal: controller.signal,
       });
-      if (!res.ok) return null;
-      const body = (await res.json()) as { understood?: unknown; reply?: unknown };
-      return body.understood === true && typeof body.reply === 'string' && body.reply ? withName(body.reply, childName) : null;
-    } catch {
+      if (!res.ok) {
+        // The proxy passes on the language model's reason ("model not found"), for test sessions.
+        const why = await res.json().then((b: { error?: unknown; detail?: unknown }) => [b.error, b.detail].filter((x) => typeof x === 'string').join(': ')).catch(() => '');
+        done(`HTTP ${res.status}${why ? `: ${why}` : ''}`);
+        return null;
+      }
+      const body = (await res.json()) as { understood?: unknown; reply?: unknown; why?: unknown; thinking?: unknown };
+      const ok = body.understood === true && typeof body.reply === 'string' && body.reply;
+      const note = (x: unknown) => (typeof x === 'string' && x ? ` (${x})` : '');
+      const thinking = typeof body.thinking === 'string' ? `, thinking ${body.thinking}` : '';
+      done(ok ? `replied${note(body.thinking)}` : `not understood${typeof body.why === 'string' ? ` (${body.why}${thinking})` : ''}`);
+      return ok ? withName(body.reply as string, childName) : null;
+    } catch (e) {
+      done(controller.signal.aborted ? 'timeout' : `failed: ${String(e)}`);
       return null;
     } finally {
       clearTimeout(timer);

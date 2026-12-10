@@ -41,6 +41,7 @@ export interface Beat {
    */
   answers?: { accept: string[]; recast: string }[];
   /** When the child says something real the script doesn't cover, Gui may answer with a smart reply (if Dad turned them on). */
+  /** Off-script answers may get a smart reply. On by default when the line is a question; false turns it off. */
   freeReply?: boolean;
   image?: string;
   cliffhanger?: boolean;
@@ -67,13 +68,30 @@ export interface Mission {
   when: string;
 }
 
+/** How a person is drawn (ui/drawings/people.tsx). */
+export interface Look {
+  skin?: string;
+  hair?: 'short' | 'long' | 'bun' | 'ponytail' | 'curly' | 'bald' | 'spiky';
+  hairColor?: string;
+  outfit?: string;
+  hat?: 'chef' | 'cap' | 'grad' | 'beanie';
+  beard?: boolean;
+  glasses?: boolean;
+  /** A doctor's white coat and stethoscope. */
+  coat?: boolean;
+  /** Smaller head and rounder face: a child. */
+  child?: boolean;
+}
+
 export interface Character {
   name: string;
   role?: string;
   roleEn?: string;
-  /** Stand-in picture until there's an illustration. */
+  /** Stand-in picture, used where there's no drawing yet. */
   emoji: string;
   color?: string;
+  /** How they're drawn (ui/drawings/people.tsx): hair, hat, beard, glasses and so on. */
+  look?: Look;
 }
 
 export interface Unit {
@@ -172,6 +190,10 @@ export interface GuiLines {
   session: { aimMinutes: number; listenBack: string; more: string; moreEn: string; moreButton: string; sleepy: string; sleepyEn: string; bye: string };
   album: { title: string; titleEn: string; button: string; newPostcard: string; newPostcardEn: string; newStop: string; newStopEn: string; soon: string; locked: string };
   truque: { title: string; go: string };
+  /** Inside a spoken turn: asking again, and back to the phrase after a smart reply ({model} is the phrase). */
+  turn: { again: string; nowSay: string; nowSayEn: string };
+  /** The Treino round after each scene (engine/practice.ts). */
+  practice: { title: string; intro: string; introEn: string };
   comoSeDiz: { button: string; ask: string; askEn: string; answer: string; yourTurn: string; praise: string; again: string; unknown: string; unknownEn: string; back: string };
 }
 

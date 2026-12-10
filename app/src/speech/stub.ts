@@ -20,6 +20,7 @@ export class StubRecognizer implements SpeechRecognizer {
     return {
       release,
       ended: released,
+      started: Promise.resolve(),
       result: released.then(() => new Promise<RecognitionResult>((r) => setTimeout(() => r(heard), 250))),
     };
   }

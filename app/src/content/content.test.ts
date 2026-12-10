@@ -2,7 +2,7 @@
 // Checks every content pack so a typo in the JSON is caught by CI, not by a child mid-game.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { guide, shop, units } from './index';
+import { guessGame, guide, guiLines, shop, storyGame, units } from './index';
 import { normalize } from '../engine/normalize';
 import { buildScene } from '../engine/scene';
 import { matchAnswer, matchAttempt } from '../engine/match';
@@ -127,4 +127,20 @@ test('shop: items have unique ids, sensible prices, and accept their own phrase 
       assert.equal(matchAttempt(item.name, item, age), 'got-it', `${item.id}: just "${item.name}" for age ${age}`);
     }
   }
+});
+
+test('content: nobody says "Hmm" or "Hum": text-to-speech makes them sound wrong', () => {
+  const sounds = /(^|[^\p{L}])(h+m{2,}|hum|m{3,})(?![\p{L}])/iu;
+  const found: string[] = [];
+  // Everything that's shown or spoken: lines, recasts, replies, missions. Accepted answers are what children say, so
+  // "hum que cheirinho" there is fine.
+  const walk = (v: unknown, path: string) => {
+    if (typeof v === 'string') {
+      if (sounds.test(v) && !/\/(accept|keywords)\//.test(path)) found.push(`${path}: ${v}`);
+    } else if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${path}/${i}`));
+    else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, `${path}/${k}`);
+  };
+  for (const u of units) walk(u, u.id);
+  for (const [name, file] of Object.entries({ stories: storyGame, guess: guessGame, gui: guiLines, shop })) walk(file, name);
+  assert.deepEqual(found, []);
 });

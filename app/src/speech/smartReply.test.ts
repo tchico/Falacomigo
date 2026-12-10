@@ -32,6 +32,21 @@ test('smart reply: not understood, an error or a slow answer all give null, so t
   assert.equal(await new ProxySmartReplies('u', 'k', proxy({ understood: true, reply: 'Olá' }, 200, 200).fetchFn, 20).ask(ask, 'Ana'), null);
 });
 
+test('smart reply: says how the last ask went, for test sessions', async () => {
+  const outcome = async (body: unknown, status = 200, delayMs = 0, timeoutMs = 1500) => {
+    const r = new ProxySmartReplies('u', 'k', proxy(body, status, delayMs).fetchFn, timeoutMs);
+    await r.ask(ask, 'Ana');
+    return r.last?.outcome;
+  };
+  assert.equal(await outcome({ understood: true, reply: 'Olá!' }), 'replied');
+  assert.equal(await outcome({ understood: true, reply: 'Olá!', thinking: 'minimal' }), 'replied (minimal)');
+  assert.equal(await outcome({ understood: false, reply: '' }), 'not understood');
+  assert.equal(await outcome({ understood: false, reply: '', why: 'cut off (MAX_TOKENS)' }), 'not understood (cut off (MAX_TOKENS))');
+  assert.equal(await outcome({ error: 'language model 404', detail: 'models/x is not found' }, 502), 'HTTP 502: language model 404: models/x is not found');
+  assert.equal(await outcome({}, 501), 'HTTP 501');
+  assert.equal(await outcome({}, 200, 200, 20), 'timeout');
+});
+
 test('smart reply: name swapping only touches the whole name', () => {
   assert.equal(withoutName('Ana, a Anabela e a ana', 'Ana'), '{nome}, a Anabela e a {nome}');
   assert.equal(withName('Olá, {nome}!', 'Tomás'), 'Olá, Tomás!');

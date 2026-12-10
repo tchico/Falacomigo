@@ -10,7 +10,13 @@ import { saidInEnglish, wordsUpTo, type Word } from '../engine/comoSeDiz';
 import { ComoSeDiz } from './ComoSeDiz';
 import { buildScene, type PlayableBeat } from '../engine/scene';
 import { fill } from '../engine/template';
-import { matchAnswer } from '../engine/match';
+import { closeness, matchAnswer } from '../engine/match';
+import { heardInstead } from '../engine/slots';
+import { withLearned, type Learned, type LearnHow } from '../engine/learned';
+import { logEntry, testSessionAudio } from '../speech/testLog';
+import { micProfile } from '../speech/profile';
+import type { MatchTarget } from '../engine/match';
+import type { MicState } from '../speech/useHoldToTalk';
 import type { SmartReplies } from '../speech/smartReply';
 import { applyAttempt, applyOfflineAttempt, ladderOutcome, newTurn, parentOverride, type TurnState } from '../engine/turn';
 import { startRungFor, type Outcome, type PhraseProgress } from '../engine/ladder';
@@ -30,8 +36,10 @@ import { BackButton } from '../ui/BackButton';
 import { Character } from '../ui/Character';
 import { placeFor, Scenery, Trampoline } from '../ui/Scenery';
 import { useNative } from '../ui/motion';
-import { pictureFor, whereFor } from '../ui/pictures';
+import { emojiFor, pictureNames, whereFor } from '../ui/pictures';
+import { canDrawWhere, Drawing, hasDrawing, WhereDrawing } from '../ui/drawings/Drawing';
 import { WherePicture } from '../ui/WherePicture';
+import type { WherePlace } from '../ui/drawings/things';
 import { colors, radius } from '../ui/theme';
 
 export interface TurnLog {
@@ -70,17 +78,22 @@ interface Props {
   onWordLearned?: () => void;
   /** Dad's settings for this child (FR-29). */
   settings?: ChildSettings;
+  /** What the speech service hears when this child says phrases right (engine/learned.ts). */
+  learned?: Learned;
+  /** A confirmed answer the game didn't take straight away, to learn from. */
+  onLearn?: (say: string, transcript: string, how: LearnHow, target: MatchTarget) => void;
 }
 
 /**
  * One scene, beat by beat (FR-03: speaking is the only way forward).
  * With the stub recogniser, a developer panel at the bottom stands in for the microphone.
  */
-export function SceneScreen({ unit, sceneId, beats: given, title, child, recognizer, progress, onTurn, onFinished, onExit, wear, smartReplies, onWordLearned, settings }: Props) {
+export function SceneScreen({ unit, sceneId, beats: given, title, child, recognizer, progress, onTurn, onFinished, onExit, wear, smartReplies, onWordLearned, settings, learned, onLearn }: Props) {
   const beats = useMemo(() => given ?? buildScene(unit, sceneId, child), [given, unit, sceneId, child]);
+  useEffect(() => logEntry({ kind: 'scene', unit: unit.id, scene: sceneId, title: title ?? null, beats: beats.length }), [unit.id, sceneId]);
   const [index, setIndex] = useState(0);
   const [turn, setTurn] = useState<TurnState>(newTurn());
-  const [mic, setMic] = useState<'idle' | 'listening' | 'thinking'>('idle');
+  const [mic, setMic] = useState<MicState>('idle');
   const [level, setLevel] = useState(0);
   const listening = useRef<Listening | null>(null);
   const holding = useRef(false);
@@ -115,10 +128,13 @@ export function SceneScreen({ unit, sceneId, beats: given, title, child, recogni
   const words = useMemo(() => wordsUpTo(units, unit.id), [unit.id]);
   /** What was heard on each try of this beat, to find a word the child is stuck on. */
   const tries = useRef<string[]>([]);
+  /** Smart replies in this beat: after two, it's back to the script, so a turn can't go on forever. */
+  const smartReplied = useRef(0);
   /** Help with that word ("Truque!"), when it's showing. */
   const [truque, setTruque] = useState<WordHelp | null>(null);
 
   const beat = beats[index];
+  const where = whereFor(beat.image);
   const beatUnit = beat.unitId === unit.id ? unit : getUnit(beat.unitId);
   const isStub = recognizer instanceof StubRecognizer;
   const startRung = beat.phrase ? startRungFor(beat.phrase.startRung, child.age) : 1;
@@ -165,6 +181,7 @@ export function SceneScreen({ unit, sceneId, beats: given, title, child, recogni
     setTurn(newTurn());
     reply.current = null;
     tries.current = [];
+    smartReplied.current = 0;
     if (index + 1 >= beats.length) onFinished();
     else setIndex(index + 1);
   };
@@ -188,11 +205,12 @@ export function SceneScreen({ unit, sceneId, beats: given, title, child, recogni
       say('Segura e fala!');
       return;
     }
-    const l = recognizer.listen({ locale: 'pt-PT', expectedText: beat.modelText, maxDurationMs: MAX_LISTEN_MS, keepAudio: settings?.listenBack }, setLevel);
+    const l = recognizer.listen({ locale: 'pt-PT', expectedText: beat.modelText, maxDurationMs: MAX_LISTEN_MS, keepAudio: settings?.listenBack || testSessionAudio() }, setLevel);
     listening.current = l;
-    setMic('listening');
+    setMic('starting');
+    void l.started.then(() => setMic((m) => (m === 'starting' ? 'listening' : m)));
     // The character leans in from the moment the child stops, while the answer is on its way (NFR-12).
-    void l.ended.then(() => setMic((m) => (m === 'listening' ? 'thinking' : m)));
+    void l.ended.then(() => setMic((m) => (m === 'listening' || m === 'starting' ? 'thinking' : m)));
     let heard: RecognitionResult;
     try {
       heard = await l.result;
@@ -200,6 +218,7 @@ export function SceneScreen({ unit, sceneId, beats: given, title, child, recogni
       // The microphone didn't start (no permission, or none available). Don't count it as a try:
       // say so plainly for the grown-up, and the parent override still works.
       console.warn('Microphone unavailable', e);
+      logEntry({ kind: 'mic-error', beat: `${beat.unitId}/${sceneId}/${beat.id}`, error: String(e) });
       listening.current = null;
       setMic('idle');
       setLevel(0);
@@ -209,7 +228,18 @@ export function SceneScreen({ unit, sceneId, beats: given, title, child, recogni
     listening.current = null;
     setMic('idle');
     setLevel(0);
-    if (__DEV__) setDevHeard(`heard: "${heard.transcript}" · ${(heard.voicedMs / 1000).toFixed(1)} s of voice${heard.offline ? ' · OFFLINE (speech service not reached)' : ''}`);
+    // The microphone delivered nothing at all, not even the room: that's the tablet, not the child, so it isn't a try.
+    if (heard.levels?.chunks === 0 && !heard.offline) {
+      logEntry({ kind: 'mic-silent-turn', beat: `${beat.unitId}/${sceneId}/${beat.id}`, timing: heard.timing });
+      if (__DEV__) setDevHeard('mic: no sound at all came in (not counted as a try)');
+      say(guiLines.turn.again);
+      return;
+    }
+    if (__DEV__) {
+      const lv = heard.levels;
+      const mic = lv ? ` · mic: ${lv.chunks} chunks, peak ${lv.peak.toFixed(3)}, room ${lv.noise.toFixed(3)}` : '';
+      setDevHeard(`heard: "${heard.transcript}" · ${(heard.voicedMs / 1000).toFixed(1)} s of voice${heard.offline ? ' · OFFLINE (speech service not reached)' : ''}${mic}`);
+    }
     await onHeard(heard);
   };
 
@@ -221,14 +251,44 @@ export function SceneScreen({ unit, sceneId, beats: given, title, child, recogni
     }
   };
 
+  /** One turn for a test session's log, if Dad switched one on (speech/testLog.ts). */
+  const logTurn = (heard: RecognitionResult, r: { result: string; instead: string | null; learnedHelped: boolean; next: TurnState; smart?: { reply: string | null; outcome?: string; ms?: number } }) =>
+    logEntry(
+      {
+        kind: 'turn',
+        beat: `${beat.unitId}/${sceneId}/${beat.id}`,
+        expected: beat.modelText,
+        heard: heard.transcript,
+        result: r.result,
+        instead: r.instead,
+        learnedHelped: r.learnedHelped,
+        attempt: r.next.attempts,
+        outcome: r.next.outcome,
+        done: r.next.done,
+        voicedMs: heard.voicedMs,
+        waitMs: heard.waitMs,
+        offline: !!heard.offline,
+        levels: heard.levels,
+        timing: heard.timing,
+        talkMode: micProfile().talkMode,
+        voiceLevel: micProfile().voiceLevel ?? null,
+        smart: r.smart ?? null,
+      },
+      heard.audio,
+    );
+
   const onHeard = async (heard: RecognitionResult) => {
     if (!beat.target) return;
     let next: TurnState;
-    if (heard.offline) next = applyOfflineAttempt(turn, heard.voicedMs);
+    if (heard.offline) {
+      next = applyOfflineAttempt(turn, heard.voicedMs);
+      logTurn(heard, { result: 'offline', instead: null, learnedHelped: false, next });
+    }
     else {
       tries.current.push(heard.transcript);
-      const matched = matchAnswer(heard.transcript, beat.answers, child.age);
+      const matched = matchAnswer(heard.transcript, withLearned(beat.answers, learned ?? {}, beat.modelText), child.age);
       let result = matched.result;
+      const learnedHelped = result === 'got-it' && !!learned && matchAnswer(heard.transcript, beat.answers, child.age).result !== 'got-it';
       // Just an English word from the list ("water!"): that's "Como se diz?", and the try doesn't count (FR-11).
       const english = result === 'got-it' ? null : saidInEnglish(heard.transcript, words);
       if (english) {
@@ -236,18 +296,38 @@ export function SceneScreen({ unit, sceneId, beats: given, title, child, recogni
         return;
       }
       reply.current = matched.answer.recast;
+      // The phrase with their own name or age in it ("Chamo-me João"): that's right, and Gui answers what they said.
+      const instead = result === 'got-it' || !beat.templates ? null : heardInstead(heard.transcript, beat.templates, child, child.age);
+      if (instead) {
+        result = 'got-it';
+        reply.current = instead.recast;
+      }
       // Something real the script doesn't cover ("Estou cansado"): Gui may answer it with a smart reply. It counts
       // as a near miss, so the phrase still gets practised; if the reply doesn't come, the script carries on.
-      if (result !== 'got-it' && beat.freeReply && smartReplies && heard.transcript.trim() && beat.modelText) {
+      // Only when it's off the script: a near miss of the phrase itself ("Chamo Ana") keeps Gui's recast, so the child
+      // hears it said right.
+      let smartLog: { reply: string | null; outcome?: string; ms?: number } | undefined;
+      const offScript = result === 'not-heard' || closeness(heard.transcript, matched.answer.target, child.age) < 0.5;
+      if (result !== 'got-it' && offScript && beat.freeReply && smartReplies && smartReplied.current < 2 && heard.transcript.trim() && beat.modelText) {
         setMic('thinking');
         const smart = await smartReplies.ask({ question: beat.line, expected: beat.modelText, heard: heard.transcript, age: child.age }, child.name);
         setMic('idle');
+        smartLog = { reply: smart, ...smartReplies.last };
         if (smart) {
-          result = 'nearly';
-          reply.current = smart;
+          // Gui answers what they said, then it's back to the phrase: a smart reply never skips the practice, and it
+          // isn't a try either, since they said something real.
+          smartReplied.current++;
+          logTurn(heard, { result: 'smart', instead: null, learnedHelped: false, next: turn, smart: smartLog });
+          setFeedback(smart);
+          await talk(beat.speaker, smart);
+          say(guiLines.turn.nowSay.replace('{model}', beat.modelText));
+          return;
         }
       }
       next = applyAttempt(turn, { result, durationMs: heard.voicedMs });
+      logTurn(heard, { result, instead: instead?.value ?? null, learnedHelped, next, smart: smartLog });
+      // Taken on the third try: if the speech service keeps hearing this child this way, learn it.
+      if (next.outcome === 'accepted-attempt' && beat.modelText && beat.target) onLearn?.(beat.modelText, heard.transcript, 'third-try', beat.target);
     }
     setTurn(next);
     // Listen back (FR-29): the child hears their own turn first, then Gui's reply.
@@ -268,12 +348,16 @@ export function SceneScreen({ unit, sceneId, beats: given, title, child, recogni
       setFeedback(`Ouve: ${beat.modelText}`);
       await talk('gui', 'Ouve!');
       await playModel();
-    } else say('Hmm? Outra vez!');
+    } else say(guiLines.turn.again);
   };
 
   const override = () => {
     if (!beat.phrase || turn.done) return;
     const next = parentOverride(turn);
+    logEntry({ kind: 'override', beat: `${beat.unitId}/${sceneId}/${beat.id}`, expected: beat.modelText, tries: tries.current });
+    // Dad heard it right, so what the speech service heard last time was this child saying it.
+    const last = [...tries.current].reverse().find((t) => t.trim());
+    if (last && beat.modelText && beat.target) onLearn?.(beat.modelText, last, 'override', beat.target);
     setTurn(next);
     finishTurn(next);
   };
@@ -330,17 +414,21 @@ export function SceneScreen({ unit, sceneId, beats: given, title, child, recogni
           {(settings ? settings.subtitles : child.age === 8) && beat.lineEn && !turn.done ? <Text style={styles.lineEn}>{beat.lineEn}</Text> : null}
           {!turn.done && feedback ? <Text style={styles.nudge}>{feedback}</Text> : null}
           {__DEV__ && devHeard ? <Text style={styles.devHeard}>{devHeard}</Text> : null}
-          {whereFor(beat.image) ? (
+          {where ? (
             <View style={styles.pictures} accessibilityElementsHidden>
               <View style={[styles.picture, styles.wherePicture]}>
-                <WherePicture {...whereFor(beat.image)!} size={124} />
+                {canDrawWhere(where.thing, where.where, where.place) ? (
+                  <WhereDrawing thing={where.thing} where={where.where} place={where.place as WherePlace} size={124} />
+                ) : (
+                  <WherePicture thing={emojiFor(where.thing)} where={where.where} place={emojiFor(where.place)} size={124} />
+                )}
               </View>
             </View>
-          ) : pictureFor(beat.image).length ? (
+          ) : pictureNames(beat.image).length ? (
             <View style={styles.pictures} accessibilityElementsHidden>
-              {pictureFor(beat.image).map((e, i) => (
+              {pictureNames(beat.image).map((n, i) => (
                 <View key={i} style={styles.picture}>
-                  <Text style={styles.pictureText}>{e}</Text>
+                  {hasDrawing(n) ? <Drawing name={n} size={76} /> : <Text style={styles.pictureText}>{emojiFor(n)}</Text>}
                 </View>
               ))}
             </View>

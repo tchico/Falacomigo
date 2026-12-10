@@ -164,7 +164,7 @@ Children's voices and accents are hard for speech recognisers, and a game that s
 3. Sort into one of three results:
     - **Got it:** a close enough match. The game carries on.
     - **Nearly:** some of the key words were there. The game carries on and the character repeats it correctly (the recast).
-    - **Didn't catch it:** Gui says "Hmm? Outra vez!" ("Say it again!"). After two tries the model phrase plays, and the third attempt is accepted if the child says anything at all.
+    - **Didn't catch it:** Gui says "Diz outra vez!" ("Say it again!"). After two tries the model phrase plays, and the third attempt is accepted if the child says anything at all.
 4. English detected: the game treats it as "Como se diz…?" and gives the Portuguese.
 5. **Dad override:** in any scene, a hidden long-press lets Dad mark "I heard it" if he's nearby.
 
@@ -259,7 +259,7 @@ There are 52 functional and 13 non-functional requirements. The **Must** items m
 | NFR-02 | Offline | Everything except speech recognition works offline. With no connection, speaking turns fall back to "any voice for 1 second or more counts" plus the parent override. | Must |
 | NFR-03 | Usability | A 6-year-old can play without reading: every instruction is spoken and shown with an icon. | Must |
 | NFR-04 | Usability | Touch targets of at least 60 pt. Runs on current iPads and Android tablets in landscape. | Must |
-| NFR-05 | Privacy | Audio isn't kept by the speech service or the proxy. No accounts, ads, tracking or in-app purchases. Meets GDPR for children's data. | Must |
+| NFR-05 | Privacy | Audio isn't kept by the speech service or the proxy. No accounts, ads, tracking or in-app purchases. Meets GDPR for children's data. The one exception is a test session Dad switches on in the parent zone for one session: its turns, and their audio if he ticks it, are kept in his own proxy's store for 14 days to improve recognition, then deleted. | Must |
 | NFR-06 | Cost | Cloud costs stay under about €5 a month for two kids at 15 minutes a day. The proxy caps daily usage. | Should |
 | NFR-07 | Maintainability | Content (phrases, scenes, missions) is plain JSON plus audio files and can be changed without code changes. | Must |
 | NFR-08 | Reliability | Progress is saved after every turn. Closing the app never loses more than the current turn. | Must |

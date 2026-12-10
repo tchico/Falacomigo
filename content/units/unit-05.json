@@ -6,8 +6,8 @@
   "titleEn": "How do you feel?",
   "stop": {"id": "coimbra", "name": "Coimbra", "nameEn": "Coimbra"},
   "characters": {
-    "ines": {"name": "Doutora Inês", "role": "a médica", "roleEn": "the doctor", "emoji": "👩‍⚕️", "color": "#D6ECEA"},
-    "beatriz": {"name": "Beatriz", "role": "uma estudante de Coimbra", "roleEn": "a student in Coimbra", "emoji": "👩‍🎓", "color": "#E4DDF2"}
+    "ines": {"name": "Doutora Inês", "role": "a médica", "roleEn": "the doctor", "emoji": "👩‍⚕️", "color": "#D6ECEA", "look": {"hair": "bun", "hairColor": "#2E2018", "glasses": true, "coat": true}},
+    "beatriz": {"name": "Beatriz", "role": "uma estudante de Coimbra", "roleEn": "a student in Coimbra", "emoji": "👩‍🎓", "color": "#E4DDF2", "look": {"hair": "long", "hairColor": "#1E1A18", "hat": "grad", "outfit": "#2C2C3A"}}
   },
   "phrases": [
     {
@@ -181,7 +181,7 @@
         {"id": "b3", "ages": [8], "say": {"speaker": "gui", "text": "Ai, ai, ai…", "spoken": "Ai, ai, ai.", "en": "Ow, ow, ow…"}, "model": "O que tens?", "expect": "P62", "recast": "Dói-me a barriga! Ai!"},
         {"id": "b3y", "ages": [6], "say": {"speaker": "gui", "text": "Ai… dói-me a barriga!", "en": "Ow… my tummy hurts!"}, "expect": null, "image": "body:tummy"},
         {"id": "b4", "say": {"speaker": "gui", "text": "Ai, a minha barriga… Ai, ai…", "en": "Oh, my tummy… Ow, ow…"}, "model": "Coitadinho!", "expect": "P66", "recast": "Obrigado… Ai, ai…"},
-        {"id": "b5", "say": {"speaker": "gui", "text": "Estou doente. O que fazemos?", "en": "I'm ill. What shall we do?"}, "model": "Vamos ao médico!", "expect": "P67", "recast": "Ao médico? Hmm… está bem."},
+        {"id": "b5", "say": {"speaker": "gui", "text": "Estou doente. O que fazemos?", "en": "I'm ill. What shall we do?"}, "model": "Vamos ao médico!", "expect": "P67", "recast": "Ao médico? Está bem."},
         {"id": "b6", "ages": [8], "say": {"speaker": "gui", "text": "Mas… tenho um bocadinho de medo do médico…", "en": "But… I'm a little bit scared of the doctor…"}, "expect": "P69", "recast": "Está bem. Se tu vens comigo, não tenho medo."},
         {"id": "b7", "say": {"speaker": "gui", "text": "Ai… preciso de um abraço…", "en": "Oh… I need a hug…"}, "model": "Toma um abraço!", "expect": "P71", "recast": "Que abraço tão bom! Já me sinto um bocadinho melhor."},
         {"id": "b8", "say": {"speaker": "gui", "text": "Olha, ali! Um centro de saúde! Vamos!", "en": "Look, over there! A health centre! Let's go!"}, "expect": null, "cliffhanger": true}
@@ -195,12 +195,12 @@
       "beats": [
         {"id": "b1", "ages": [8], "say": {"speaker": "ines", "text": "Bom dia! Eu sou a Doutora Inês. Então, quem está doente?", "en": "Good morning! I'm Doctor Inês. So, who's ill?"}, "expect": "P72", "recast": "O Gui? Abre o bico, Gui. Diz «aaa»!"},
         {"id": "b1y", "ages": [6], "say": {"speaker": "ines", "text": "Bom dia! Eu sou a Doutora Inês. Ah, o Gui está doente! Abre o bico, Gui!", "en": "Good morning! I'm Doctor Inês. Ah, Gui is ill! Open your beak, Gui!"}, "expect": null},
-        {"id": "b2", "say": {"speaker": "ines", "text": "Hmm… comeste muitos gelados no Porto, Gui? Não é nada de grave.", "en": "Hmm… did you eat lots of ice creams in Porto, Gui? It's nothing serious."}, "expect": null},
+        {"id": "b2", "say": {"speaker": "ines", "text": "Comeste muitos gelados no Porto, Gui? Não é nada de grave.", "en": "Did you eat lots of ice creams in Porto, Gui? It's nothing serious."}, "expect": null},
         {"id": "b3", "say": {"speaker": "ines", "text": "E tu? Vamos fazer de conta. Olha o desenho: o que te dói?", "en": "And you? Let's pretend. Look at the picture: what hurts?"}, "expect": "P63", "image": "body:head", "recast": "A cabeça? Um beijinho na cabeça e já passa!"},
         {"id": "b4", "say": {"speaker": "ines", "text": "E agora? O que te dói?", "en": "And now? What hurts?"}, "expect": "P64", "image": "body:tummy", "recast": "A barriga? Também comeste muitos gelados!"},
         {"id": "b5", "ages": [8], "say": {"speaker": "ines", "text": "E agora?", "en": "And now?"}, "expect": "P65", "image": "body:foot", "recast": "O pé? Foi da corrida na praia!"},
         {"id": "b6", "say": {"speaker": "ines", "text": "Gui, toma este xarope. Uma colher… pronto!", "en": "Gui, take this syrup. One spoonful… there!"}, "expect": null, "image": "body:medicine"},
-        {"id": "b7", "ages": [8], "say": {"speaker": "gui", "text": "Hmm! Já me sinto diferente…", "en": "Hmm! I feel different already…"}, "model": "Estás melhor?", "expect": "P68", "recast": "Estou! Muito melhor, obrigado!"},
+        {"id": "b7", "ages": [8], "say": {"speaker": "gui", "text": "Oh! Já me sinto diferente…", "en": "Oh! I feel different already…"}, "model": "Estás melhor?", "expect": "P68", "recast": "Estou! Muito melhor, obrigado!"},
         {"id": "b8", "say": {"speaker": "gui", "text": "A doutora diz que eu tenho de descansar…", "en": "The doctor says I have to rest…"}, "model": "Melhoras!", "expect": "P70", "recast": "Obrigado! Vou dormir um bocadinho."},
         {"id": "b9", "say": {"speaker": "gui", "text": "Zzz… Zzz… Hã? Que música é esta? Uma guitarra?", "spoken": "Hã? Que música é esta? Uma guitarra?", "en": "Zzz… Zzz… Huh? What's that music? A guitar?"}, "expect": null, "cliffhanger": true}
       ]
