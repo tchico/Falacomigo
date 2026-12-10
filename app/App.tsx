@@ -8,6 +8,7 @@ import type { PhraseProgress } from './src/engine/ladder';
 import { greeting, localDay, nextMission, nextScene } from './src/engine/episode';
 import { buildAlbum, type AlbumStop, type Postcard } from './src/engine/album';
 import { isSleepy } from './src/engine/session';
+import { buildPractice } from './src/engine/practice';
 import { buildWarmup } from './src/engine/warmup';
 import { defaultSettings, readSettings, settingsKey, type ChildSettings } from './src/settings/childSettings';
 import type { PlayableBeat } from './src/engine/scene';
@@ -49,6 +50,7 @@ type Screen =
   | { name: 'welcome'; text: string; unitId: string; sceneId: string; album: AlbumStop[] }
   | { name: 'warmup'; unitId: string; sceneId: string; beats: PlayableBeat[] }
   | { name: 'scene'; unitId: string; sceneId: string }
+  | { name: 'practice'; unitId: string; sceneId: string; beats: PlayableBeat[]; next: Screen }
   | { name: 'mission'; unitId: string; mission: Mission; rowId: number }
   | { name: 'done'; sleepy: boolean }
   | { name: 'album'; album: AlbumStop[]; back: Screen }
@@ -243,7 +245,10 @@ export default function App() {
     const given = await store.missionsGiven(child.id, unitId);
     const mission = nextMission(unit, given.map((m) => m.missionId), child.age, practised.current);
     const row = await store.createMission(child.id, unitId, mission.id);
-    setScreen({ name: 'mission', unitId, mission, rowId: row.id });
+    const missionScreen: Screen = { name: 'mission', unitId, mission, rowId: row.id };
+    // Treino first: the scene's phrases again, quick-fire, before the mission.
+    const treino = buildPractice(units, unit, sceneId, child, progress, localDay(), { line: guiLines.practice.intro, en: guiLines.practice.introEn });
+    setScreen(treino.length ? { name: 'practice', unitId, sceneId, beats: treino, next: missionScreen } : missionScreen);
   };
 
   const doneScreen = (): Screen => ({ name: 'done', sleepy: isSleepy(sessionStart.current, Date.now(), settings.sessionMinutes) });
@@ -353,6 +358,28 @@ export default function App() {
           settings={settings}
           wear={wear}
           smartReplies={smartOn ? smartReplies : null}
+          learned={learned}
+          onLearn={onLearn}
+        />
+      )}
+
+      {screen.name === 'practice' && child && (
+        <SceneScreen
+          key={`${child.id}/treino/${screen.sceneId}`}
+          unit={getUnit(screen.unitId)}
+          sceneId={screen.sceneId}
+          beats={screen.beats}
+          title={guiLines.practice.title}
+          child={child}
+          recognizer={recognizer}
+          progress={progress}
+          onTurn={onTurn('treino')}
+          onFinished={() => setScreen(screen.next)}
+          onExit={() => void backToStart()}
+          onWordLearned={onWordLearned}
+          settings={settings}
+          wear={wear}
+          smartReplies={null}
           learned={learned}
           onLearn={onLearn}
         />

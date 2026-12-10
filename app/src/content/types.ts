@@ -175,6 +175,8 @@ export interface GuiLines {
   truque: { title: string; go: string };
   /** Inside a spoken turn: asking again, and back to the phrase after a smart reply ({model} is the phrase). */
   turn: { again: string; nowSay: string; nowSayEn: string };
+  /** The Treino round after each scene (engine/practice.ts). */
+  practice: { title: string; intro: string; introEn: string };
   comoSeDiz: { button: string; ask: string; askEn: string; answer: string; yourTurn: string; praise: string; again: string; unknown: string; unknownEn: string; back: string };
 }
 
