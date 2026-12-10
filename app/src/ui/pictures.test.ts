@@ -12,7 +12,7 @@ test('pictures: content image names become stand-in pictures', () => {
 });
 
 test('pictures: "where is it?" pictures say what is where, and every one in the content can be drawn', () => {
-  assert.deepEqual(whereFor('where:map-under-chair'), { thing: '🗺️', where: 'under', place: '🪑' });
+  assert.deepEqual(whereFor('where:map-under-chair'), { thing: 'map', where: 'under', place: 'chair' });
   assert.equal(whereFor('where:map-beside-chair'), null);
   assert.equal(whereFor('food:bread'), null);
   for (const u of units) for (const s of u.scenes) for (const b of s.beats) {

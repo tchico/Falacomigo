@@ -6,8 +6,8 @@
   "titleEn": "How do you feel?",
   "stop": {"id": "coimbra", "name": "Coimbra", "nameEn": "Coimbra"},
   "characters": {
-    "ines": {"name": "Doutora Inês", "role": "a médica", "roleEn": "the doctor", "emoji": "👩‍⚕️", "color": "#D6ECEA"},
-    "beatriz": {"name": "Beatriz", "role": "uma estudante de Coimbra", "roleEn": "a student in Coimbra", "emoji": "👩‍🎓", "color": "#E4DDF2"}
+    "ines": {"name": "Doutora Inês", "role": "a médica", "roleEn": "the doctor", "emoji": "👩‍⚕️", "color": "#D6ECEA", "look": {"hair": "bun", "hairColor": "#2E2018", "glasses": true, "coat": true}},
+    "beatriz": {"name": "Beatriz", "role": "uma estudante de Coimbra", "roleEn": "a student in Coimbra", "emoji": "👩‍🎓", "color": "#E4DDF2", "look": {"hair": "long", "hairColor": "#1E1A18", "hat": "grad", "outfit": "#2C2C3A"}}
   },
   "phrases": [
     {

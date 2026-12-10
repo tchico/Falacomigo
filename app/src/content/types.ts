@@ -68,13 +68,30 @@ export interface Mission {
   when: string;
 }
 
+/** How a person is drawn (ui/drawings/people.tsx). */
+export interface Look {
+  skin?: string;
+  hair?: 'short' | 'long' | 'bun' | 'ponytail' | 'curly' | 'bald' | 'spiky';
+  hairColor?: string;
+  outfit?: string;
+  hat?: 'chef' | 'cap' | 'grad' | 'beanie';
+  beard?: boolean;
+  glasses?: boolean;
+  /** A doctor's white coat and stethoscope. */
+  coat?: boolean;
+  /** Smaller head and rounder face: a child. */
+  child?: boolean;
+}
+
 export interface Character {
   name: string;
   role?: string;
   roleEn?: string;
-  /** Stand-in picture until there's an illustration. */
+  /** Stand-in picture, used where there's no drawing yet. */
   emoji: string;
   color?: string;
+  /** How they're drawn (ui/drawings/people.tsx): hair, hat, beard, glasses and so on. */
+  look?: Look;
 }
 
 export interface Unit {

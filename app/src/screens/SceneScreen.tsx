@@ -36,8 +36,10 @@ import { BackButton } from '../ui/BackButton';
 import { Character } from '../ui/Character';
 import { placeFor, Scenery, Trampoline } from '../ui/Scenery';
 import { useNative } from '../ui/motion';
-import { pictureFor, whereFor } from '../ui/pictures';
+import { emojiFor, pictureNames, whereFor } from '../ui/pictures';
+import { canDrawWhere, Drawing, hasDrawing, WhereDrawing } from '../ui/drawings/Drawing';
 import { WherePicture } from '../ui/WherePicture';
+import type { WherePlace } from '../ui/drawings/things';
 import { colors, radius } from '../ui/theme';
 
 export interface TurnLog {
@@ -132,6 +134,7 @@ export function SceneScreen({ unit, sceneId, beats: given, title, child, recogni
   const [truque, setTruque] = useState<WordHelp | null>(null);
 
   const beat = beats[index];
+  const where = whereFor(beat.image);
   const beatUnit = beat.unitId === unit.id ? unit : getUnit(beat.unitId);
   const isStub = recognizer instanceof StubRecognizer;
   const startRung = beat.phrase ? startRungFor(beat.phrase.startRung, child.age) : 1;
@@ -411,17 +414,21 @@ export function SceneScreen({ unit, sceneId, beats: given, title, child, recogni
           {(settings ? settings.subtitles : child.age === 8) && beat.lineEn && !turn.done ? <Text style={styles.lineEn}>{beat.lineEn}</Text> : null}
           {!turn.done && feedback ? <Text style={styles.nudge}>{feedback}</Text> : null}
           {__DEV__ && devHeard ? <Text style={styles.devHeard}>{devHeard}</Text> : null}
-          {whereFor(beat.image) ? (
+          {where ? (
             <View style={styles.pictures} accessibilityElementsHidden>
               <View style={[styles.picture, styles.wherePicture]}>
-                <WherePicture {...whereFor(beat.image)!} size={124} />
+                {canDrawWhere(where.thing, where.where, where.place) ? (
+                  <WhereDrawing thing={where.thing} where={where.where} place={where.place as WherePlace} size={124} />
+                ) : (
+                  <WherePicture thing={emojiFor(where.thing)} where={where.where} place={emojiFor(where.place)} size={124} />
+                )}
               </View>
             </View>
-          ) : pictureFor(beat.image).length ? (
+          ) : pictureNames(beat.image).length ? (
             <View style={styles.pictures} accessibilityElementsHidden>
-              {pictureFor(beat.image).map((e, i) => (
+              {pictureNames(beat.image).map((n, i) => (
                 <View key={i} style={styles.picture}>
-                  <Text style={styles.pictureText}>{e}</Text>
+                  {hasDrawing(n) ? <Drawing name={n} size={76} /> : <Text style={styles.pictureText}>{emojiFor(n)}</Text>}
                 </View>
               ))}
             </View>

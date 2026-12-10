@@ -6,8 +6,8 @@
   "titleEn": "Where is it?",
   "stop": {"id": "porto", "name": "O Porto", "nameEn": "Porto"},
   "characters": {
-    "rita": {"name": "Rita", "role": "uma menina do Porto", "roleEn": "a girl from Porto", "emoji": "👧", "color": "#F9D2D9"},
-    "manel": {"name": "Senhor Manel", "role": "o pescador da Ribeira", "roleEn": "the fisherman on the Ribeira", "emoji": "🧔", "color": "#D7E3C8"}
+    "rita": {"name": "Rita", "role": "uma menina do Porto", "roleEn": "a girl from Porto", "emoji": "👧", "color": "#F9D2D9", "look": {"child": true, "hair": "ponytail", "hairColor": "#B8692E", "outfit": "#E26D8C"}},
+    "manel": {"name": "Senhor Manel", "role": "o pescador da Ribeira", "roleEn": "the fisherman on the Ribeira", "emoji": "🧔", "color": "#D7E3C8", "look": {"hair": "short", "hairColor": "#9A9A9A", "beard": true, "hat": "beanie", "outfit": "#F2B43C"}}
   },
   "phrases": [
     {

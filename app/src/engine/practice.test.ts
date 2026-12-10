@@ -27,7 +27,7 @@ test('treino: every phrase of the scene, then the scene again to fill the round,
 
 test('treino: mixes in the older phrases the child found hardest', () => {
   const earlier = buildScene(unit, unit.scenes[0].id, ana).filter((b) => b.target).map((b) => b.phrase!.id);
-  const progress = Object.fromEntries(earlier.map((id, i) => [id, { ...newProgress(id), successes: 5, failures: i === 1 ? 6 : 0 }]));
+  const progress = Object.fromEntries(earlier.map((id, i) => [id, { ...newProgress(id, 1), successes: 5, failures: i === 1 ? 6 : 0 }]));
   const turns = buildPractice(units, unit, scene.id, ana, progress, '2026-12-10', intro).slice(1);
   assert.ok(turns.some((b) => b.phrase!.id === earlier[1]), 'the hardest one comes back');
   assert.ok(turns.filter((b) => !scenePhrases.has(b.phrase!.id)).length <= 2);

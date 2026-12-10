@@ -9,6 +9,7 @@ import { greeting, localDay, nextMission, nextScene } from './src/engine/episode
 import { buildAlbum, type AlbumStop, type Postcard } from './src/engine/album';
 import { isSleepy } from './src/engine/session';
 import { buildPractice } from './src/engine/practice';
+import { Gallery } from './src/ui/drawings/Gallery';
 import { buildWarmup } from './src/engine/warmup';
 import { defaultSettings, readSettings, settingsKey, type ChildSettings } from './src/settings/childSettings';
 import type { PlayableBeat } from './src/engine/scene';
@@ -64,7 +65,15 @@ const MUSIC_SCREENS: Screen['name'][] = ['welcome', 'album', 'done'];
 /** The postcard an episode just added (FR-21), shown when it ends. */
 type NewPostcard = { card: Postcard; stamp: string; newStop: boolean };
 
+/** Development only: every drawing on one page, at ?gallery in the browser. */
+const showGallery = __DEV__ && Platform.OS === 'web' && typeof window !== 'undefined' && window.location.search.includes('gallery');
+
 export default function App() {
+  if (showGallery) return <Gallery />;
+  return <Game />;
+}
+
+function Game() {
   const storeRef = useRef<Store | null>(null);
   // Each answer's wait is logged for the parent zone (NFR-01). The developer stub has nothing to time.
   const recognizer = useMemo(() => {

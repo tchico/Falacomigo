@@ -5,7 +5,7 @@
   "title": "A comida e a mesa",
   "titleEn": "Food and the table",
   "stop": {"id": "ferry", "name": "O ferry", "nameEn": "The ferry"},
-  "characters": {"ze": {"name": "Zé", "role": "o cozinheiro do ferry", "roleEn": "the ferry's cook", "emoji": "👨‍🍳", "color": "#F6D7B0"}},
+  "characters": {"ze": {"name": "Zé", "role": "o cozinheiro do ferry", "roleEn": "the ferry's cook", "emoji": "👨‍🍳", "color": "#F6D7B0", "look": {"hair": "short", "hairColor": "#2E2018", "hat": "chef", "outfit": "#F4F4F4"}}},
   "phrases": [
     {
       "id": "P13",

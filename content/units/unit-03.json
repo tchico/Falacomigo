@@ -6,8 +6,8 @@
   "titleEn": "Let's play!",
   "stop": {"id": "beach", "name": "A praia", "nameEn": "A beach in Galicia"},
   "characters": {
-    "rita": {"name": "Rita", "role": "uma menina do Porto, de férias", "roleEn": "a girl from Porto, on holiday", "emoji": "👧", "color": "#F9D2D9"},
-    "duarte": {"name": "Duarte", "role": "o irmão da Rita", "roleEn": "Rita's brother", "emoji": "👦", "color": "#CDE6F7"}
+    "rita": {"name": "Rita", "role": "uma menina do Porto, de férias", "roleEn": "a girl from Porto, on holiday", "emoji": "👧", "color": "#F9D2D9", "look": {"child": true, "hair": "ponytail", "hairColor": "#B8692E", "outfit": "#E26D8C"}},
+    "duarte": {"name": "Duarte", "role": "o irmão da Rita", "roleEn": "Rita's brother", "emoji": "👦", "color": "#CDE6F7", "look": {"child": true, "hair": "short", "hairColor": "#B8692E", "outfit": "#3C8DBC"}}
   },
   "phrases": [
     {

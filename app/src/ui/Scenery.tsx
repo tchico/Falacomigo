@@ -1,5 +1,7 @@
 import { useWindowDimensions, Animated, StyleSheet, Text, View } from 'react-native';
 import { colors } from './theme';
+import { PersonDrawing } from './drawings/Drawing';
+import { FAMILY } from './drawings/people';
 import { useLoop, useReducedMotion } from './motion';
 import { placeFor, type Place } from './placeFor';
 
@@ -71,7 +73,10 @@ export function Scenery({ setting }: { setting?: string }) {
             <View style={[styles.gardenHouse, { left: width * 0.85, top: horizon - height * 0.3, width: width * 0.13, height: height * 0.3 }]}>
               <View style={[styles.gardenRoof, { top: -54, borderLeftWidth: width * 0.075, borderRightWidth: width * 0.075, left: -width * 0.01 }]} />
               <View style={styles.gardenWindow}>
-                <Text style={styles.windowFaces}>👩👨</Text>
+                <View style={styles.windowFaces}>
+                  <PersonDrawing look={FAMILY.mum} size={38} />
+                  <PersonDrawing look={FAMILY.dad} size={38} />
+                </View>
                 <View style={styles.windowBarV} />
               </View>
             </View>
@@ -516,7 +521,7 @@ const styles = StyleSheet.create({
   gardenHouse: { position: 'absolute', backgroundColor: '#F4E3C3', borderWidth: 3, borderColor: colors.ink, alignItems: 'center', paddingTop: 24 },
   gardenRoof: { position: 'absolute', width: 0, height: 0, borderBottomWidth: 54, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: colors.terracotta },
   gardenWindow: { width: '74%', height: 72, backgroundColor: '#FFF3C4', borderWidth: 4, borderColor: colors.white, borderRadius: 6, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  windowFaces: { fontSize: 28, letterSpacing: 6 },
+  windowFaces: { flexDirection: 'row', gap: 6, marginTop: 14 },
   window: { position: 'absolute', borderWidth: 6, borderColor: colors.white, borderRadius: 8, overflow: 'hidden' },
   windowGrass: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '35%' },
   windowBarV: { position: 'absolute', top: 0, bottom: 0, left: '50%', width: 6, marginLeft: -3, backgroundColor: colors.white },

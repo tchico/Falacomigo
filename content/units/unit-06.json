@@ -6,8 +6,8 @@
   "titleEn": "My day",
   "stop": {"id": "train", "name": "O comboio", "nameEn": "A train south"},
   "characters": {
-    "rui": {"name": "Senhor Rui", "role": "o revisor", "roleEn": "the ticket inspector", "emoji": "👨‍✈️", "color": "#DCE6F2"},
-    "tiago": {"name": "Tiago", "role": "um menino no comboio", "roleEn": "a boy on the train", "emoji": "👦", "color": "#F6E3C6"}
+    "rui": {"name": "Senhor Rui", "role": "o revisor", "roleEn": "the ticket inspector", "emoji": "👨‍✈️", "color": "#DCE6F2", "look": {"hair": "short", "hairColor": "#4A3426", "hat": "cap", "outfit": "#2B4C7E"}},
+    "tiago": {"name": "Tiago", "role": "um menino no comboio", "roleEn": "a boy on the train", "emoji": "👦", "color": "#F6E3C6", "look": {"child": true, "hair": "curly", "hairColor": "#1E1612", "skin": "#A8704A", "outfit": "#7FBF6E"}}
   },
   "phrases": [
     {

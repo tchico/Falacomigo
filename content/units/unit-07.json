@@ -6,8 +6,8 @@
   "titleEn": "At the grandparents' village",
   "stop": {"id": "village", "name": "A aldeia", "nameEn": "The grandparents' village"},
   "characters": {
-    "granny": {"name": "{Granny}", "role": "a avó", "roleEn": "Granny", "emoji": "👵", "color": "#F2DCE4"},
-    "grandad": {"name": "{Grandad}", "role": "o avô", "roleEn": "Grandad", "emoji": "👴", "color": "#E2E8D2"}
+    "granny": {"name": "{Granny}", "role": "a avó", "roleEn": "Granny", "emoji": "👵", "color": "#F2DCE4", "look": {"hair": "bun", "hairColor": "#D9D9D9", "glasses": true, "outfit": "#9B6FB0"}},
+    "grandad": {"name": "{Grandad}", "role": "o avô", "roleEn": "Grandad", "emoji": "👴", "color": "#E2E8D2", "look": {"hair": "bald", "hairColor": "#CFCFCF", "glasses": true, "outfit": "#7A8C5A"}}
   },
   "phrases": [
     {
