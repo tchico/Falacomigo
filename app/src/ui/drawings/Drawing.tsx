@@ -4,6 +4,9 @@ import { G } from 'react-native-svg';
 import { Art } from './kit';
 import { FAMILY, Person, type Look, type Mood } from './people';
 import { Basket, Boat, Bridge, Chair, Door, MapThing, PLACES, THINGS, type WherePlace, type WhereRel } from './things';
+import { Biscuit, Bread, Cake, Egg, Fish, IceCream, Medicine, Milk, Octopus, Plate, Sandwich, Soup, Water } from './food';
+import { Chicken, Cow, Dog, Donkey, Horse, Seagull } from './animals';
+import { Ball, Bucket, Fire, Foot, Guitar, Happy, Head, Left, Right, Sad, Sleepy, Straight, Ticket, Train, Tummy } from './misc';
 
 const DRAWINGS: Record<string, () => ReactElement> = {
   map: () => <G transform="translate(50 50) scale(2.4)"><MapThing /></G>,
@@ -16,7 +19,15 @@ const DRAWINGS: Record<string, () => ReactElement> = {
   mum: () => <Person look={FAMILY.mum} />,
   sibling: () => <Person look={FAMILY.sibling} />,
   child: () => <Person look={FAMILY.child} />,
+  bread: Bread, soup: Soup, fish: Fish, water: Water, milk: Milk, octopus: Octopus, biscuit: Biscuit, plate: Plate,
+  sandwich: Sandwich, egg: Egg, cake: Cake, icecream: IceCream, medicine: Medicine,
+  seagull: Seagull, cow: Cow, horse: Horse, donkey: Donkey, chicken: Chicken, dog: Dog,
+  ball: Ball, bucket: Bucket, ticket: Ticket, train: Train, left: Left, right: Right, straight: Straight,
+  fire: Fire, guitar: Guitar, foot: Foot, head: Head, tummy: Tummy, happy: Happy, sad: Sad, sleepy: Sleepy,
 };
+
+/** Every name with a drawing, for the gallery and the tests. */
+export const DRAWING_NAMES = Object.keys(DRAWINGS);
 
 export const hasDrawing = (name: string) => name in DRAWINGS;
 

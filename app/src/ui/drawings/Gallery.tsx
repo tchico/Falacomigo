@@ -3,18 +3,17 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { units } from '../../content';
 import { colors } from '../theme';
 import { Character } from '../Character';
-import { Drawing, PersonDrawing, WhereDrawing, canDrawWhere } from './Drawing';
+import { DRAWING_NAMES, Drawing, PersonDrawing, WhereDrawing, canDrawWhere } from './Drawing';
 import type { Mood } from './people';
 import { PLACES, type WherePlace, type WhereRel } from './things';
 
-const NAMES = ['map', 'chair', 'boat', 'basket', 'door', 'bridge', 'dad', 'mum', 'sibling', 'child'];
 const MOODS: Mood[] = ['smile', 'happy', 'sad', 'sleepy', 'ouch', 'sick'];
 
 export function Gallery() {
   const characters = units.flatMap((u) => Object.entries(u.characters ?? {}).map(([k, c]) => ({ key: `${u.id}/${k}`, ...c })));
   return (
     <ScrollView contentContainerStyle={styles.page}>
-      <Row title="Things and family">{NAMES.map((n) => <Cell key={n} label={n}><Drawing name={n} size={110} /></Cell>)}</Row>
+      <Row title="Pictures">{DRAWING_NAMES.map((n) => <Cell key={n} label={n}><Drawing name={n} size={110} /></Cell>)}</Row>
       <Row title="Where is the map?">
         {(Object.keys(PLACES) as WherePlace[]).flatMap((place) =>
           (['on', 'under', 'in', 'behind'] as WhereRel[]).filter((w) => canDrawWhere('map', w, place)).map((w) => (
