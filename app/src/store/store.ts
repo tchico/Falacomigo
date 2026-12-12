@@ -274,6 +274,21 @@ export class Store {
     await this.db.runAsync('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', [key, value]);
   }
 
+  /**
+   * "Start again" from the parent zone: everything the child has done goes (progress, scenes, turns, coins, missions,
+   * Gui's shop and outfit, what the game learned from their speech, their speech check). Who they are stays: name,
+   * age, avatar, Dad's settings for them and their microphone tuning.
+   */
+  async resetChild(childId: string): Promise<void> {
+    await this.db.withTransactionAsync(async () => {
+      for (const table of ['progress', 'turns', 'missions', 'scene_plays', 'shop_items', 'outfit']) {
+        await this.db.runAsync(`DELETE FROM ${table} WHERE child_id = ?`, [childId]);
+      }
+      await this.db.runAsync('UPDATE profiles SET coins = 0 WHERE id = ?', [childId]);
+      await this.db.runAsync('DELETE FROM settings WHERE key IN (?, ?)', [`child:${childId}:learned`, `speech-check:${childId}`]);
+    });
+  }
+
   async getCoins(childId: string): Promise<number> {
     const r = await this.db.getFirstAsync<{ coins: number }>('SELECT coins FROM profiles WHERE id = ?', [childId]);
     return r?.coins ?? 0;

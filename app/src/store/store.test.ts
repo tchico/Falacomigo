@@ -144,3 +144,38 @@ test('store: coins can be added outside a turn (FR-11)', async () => {
   assert.equal(await store.getCoins('child1'), 20);
   assert.equal(await store.getCoins('child2'), 0);
 });
+
+test('store: a child can start again, keeping who they are, and the other child is untouched', async () => {
+  const { store } = await freshStore();
+  for (const childId of ['child1', 'child2']) {
+    await store.recordTurn(turn({ childId }));
+    await store.finishScene(childId, 'unit-01', 'S1.1', '2026-10-01');
+    await store.createMission(childId, 'unit-01', 'M1');
+    await store.addCoins(childId, 100);
+    await store.buyItem(childId, 'cap', 50);
+    await store.setOutfit(childId, 'head', 'cap');
+    await store.setSetting(`child:${childId}:learned`, '{"x":1}');
+    await store.setSetting(`child:${childId}:settings`, '{"listenBack":true}');
+    await store.setSetting(`child:${childId}:mic`, '{"voiceLevel":0.001}');
+  }
+  const before = (await store.listProfiles()).find((p) => p.id === 'child1');
+  await store.resetChild('child1');
+
+  assert.deepEqual(await store.getProgress('child1'), {});
+  assert.deepEqual(await store.scenesPlayed('child1'), []);
+  assert.deepEqual(await store.missionsFor('child1'), []);
+  assert.equal(await store.getCoins('child1'), 0);
+  assert.deepEqual(await store.ownedItems('child1'), []);
+  assert.deepEqual(await store.getOutfit('child1'), {});
+  assert.equal(await store.lastPlayedDay('child1'), null);
+  assert.equal(await store.getSetting('child:child1:learned'), null);
+  // Who they are, and Dad's choices for them, stay.
+  const after = (await store.listProfiles()).find((p) => p.id === 'child1');
+  assert.deepEqual({ ...after, coins: 0 }, { ...before, coins: 0 });
+  assert.equal(await store.getSetting('child:child1:settings'), '{"listenBack":true}');
+  assert.equal(await store.getSetting('child:child1:mic'), '{"voiceLevel":0.001}');
+  // The other child keeps everything.
+  assert.equal(Object.keys(await store.getProgress('child2')).length, 1);
+  assert.ok((await store.getCoins('child2')) > 0);
+  assert.equal(await store.getSetting('child:child2:learned'), '{"x":1}');
+});

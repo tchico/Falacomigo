@@ -5,6 +5,7 @@ import type { AgeBand } from '../content/types';
 import { MUSIC_CHOICES, readSettings, SESSION_CHOICES, settingsKey, VOICE_CHOICES, type ChildSettings } from '../settings/childSettings';
 import type { Store, StoredProfile } from '../store/store';
 import { AVATARS } from '../ui/avatars';
+import { HoldButton } from '../ui/HoldButton';
 import { colors, TOUCH } from '../ui/theme';
 import { Panel, SmallButton, styles as ui } from './ui';
 
@@ -30,6 +31,13 @@ export function ChildrenSection({ store, profiles, onChanged }: { store: Store; 
   const editSettings = (id: string, change: Partial<ChildSettings>) => setSettings((all) => ({ ...all, [id]: { ...all[id], ...change } }));
 
   const edit = (i: number, change: Partial<StoredProfile>) => setDrafts((ds) => ds.map((d, j) => (j === i ? { ...d, ...change } : d)));
+
+  const [restarted, setRestarted] = useState<string | null>(null);
+  const restart = async (id: string) => {
+    await store.resetChild(id);
+    setRestarted(id);
+    onChanged();
+  };
 
   const save = async (p: StoredProfile, i: number) => {
     await store.saveProfile({ ...p, name: p.name.trim() || profiles[i].name, sibling: p.sibling.trim() || profiles[i].sibling }, i);
@@ -115,6 +123,16 @@ export function ChildrenSection({ store, profiles, onChanged }: { store: Store; 
             {saved === p.id ? <Text style={ui.muted}>Saved ✓</Text> : null}
             <SmallButton label="Save" onPress={() => void save(p, i)} />
           </View>
+          <View style={styles.restart}>
+            <Text style={[ui.muted, { flex: 1 }]}>
+              {restarted === p.id
+                ? `✓ ${profiles[i].name} starts again from the beginning.`
+                : `Start ${profiles[i].name} again from the beginning: progress, coins, Gui's shop, missions and what the game learned from their speech are cleared. Their name, settings and microphone tuning stay.`}
+            </Text>
+            <HoldButton holdMs={2000} onHeld={() => void restart(p.id)} accessibilityLabel={`Start child ${i + 1} again`} style={styles.restartButton}>
+              <Text style={styles.restartText}>Hold to start again</Text>
+            </HoldButton>
+          </View>
         </Panel>
       ))}
     </ScrollView>
@@ -150,6 +168,9 @@ function Levels({ choices, value, onChange, label }: { choices: readonly number[
 }
 
 const styles = StyleSheet.create({
+  restart: { flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1, borderColor: '#E4DCCB', paddingTop: 12 },
+  restartButton: { paddingHorizontal: 16, minHeight: 48, borderRadius: 12, borderWidth: 2, borderColor: colors.terracotta, alignItems: 'center', justifyContent: 'center' },
+  restartText: { fontSize: 15, fontWeight: '800', color: colors.terracotta },
   field: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
   label: { width: 150, fontSize: 15, fontWeight: '800', color: colors.inkSoft },
   input: { flex: 1, minHeight: TOUCH, borderWidth: 2, borderColor: '#E2D9C6', borderRadius: 12, paddingHorizontal: 14, fontSize: 18, color: colors.ink },
